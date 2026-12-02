@@ -73,4 +73,11 @@
     <string name="url_hint">Enter website or media URL…</string>
     <string name="go">Go</string>
     <string name="download_started">Downloading %1$s…</string>
+    <string name="recorder_title">Audio Recorder</string>
+    <string name="video_library_title">Video Player</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_audio">Audio</string>
+    <string name="nav_video">Video</string>
+    <string name="nav_web">Web Hub</string>
+    <string name="no_videos_found">No videos found</string>
 </resources>

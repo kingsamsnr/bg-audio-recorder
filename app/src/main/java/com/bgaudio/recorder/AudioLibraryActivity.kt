@@ -33,20 +33,19 @@ class AudioLibraryActivity : AppCompatActivity() {
     private lateinit var foldersAdapter: FoldersAdapter
 
     private var allAudioTracks: List<RecordingItem> = emptyList()
-    private var allVideoTracks: List<RecordingItem> = emptyList()
-    private var allFolders: List<MediaFolder> = emptyList()
+    private var audioFolders: List<MediaFolder> = emptyList()
 
-    // 0=All Audio, 1=Videos, 2=Folders, 3=Recent, 4=Favorites, 5=Playlists
+    // 0=All Audio, 1=Folders, 2=Recent, 3=Favorites, 4=Playlists
     private var currentTab = 0
     private var openedPlaylistName: String? = null
     private var openedFolder: MediaFolder? = null
     private var searchQuery: String = ""
 
-    private val mediaPermLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        if (hasAudioPermission()) {
-            loadAllMedia()
+    private val audioPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            loadAllAudio()
         } else {
             Toast.makeText(this, R.string.err_audio_permission, Toast.LENGTH_LONG).show()
         }
@@ -82,7 +81,7 @@ class AudioLibraryActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (hasAudioPermission()) {
-            loadAllMedia()
+            loadAllAudio()
         }
     }
 
@@ -94,11 +93,11 @@ class AudioLibraryActivity : AppCompatActivity() {
     private fun setupAdapters() {
         trackAdapter = LibraryTrackAdapter(
             isFavoriteCheck = { AudioLibraryStore.isFavorite(this, it.uri.toString()) },
-            isInsidePlaylist = { currentTab == 5 && openedPlaylistName != null },
-            onPlay = { queue, index -> openMediaItem(queue, index) },
+            isInsidePlaylist = { currentTab == 4 && openedPlaylistName != null },
+            onPlay = { queue, index -> openPlayer(queue, index) },
             onToggleFavorite = { item ->
                 AudioLibraryStore.toggleFavorite(this, item.uri.toString())
-                if (currentTab == 4) renderCurrentView()
+                if (currentTab == 3) renderCurrentView()
             },
             onAddToPlaylist = { item -> promptAddToPlaylist(item) },
             onRemoveFromPlaylist = { item ->
@@ -131,7 +130,6 @@ class AudioLibraryActivity : AppCompatActivity() {
 
     private fun setupTabsAndSearch() {
         binding.tabLayout.addTab(binding.tabLayout.newTab().setText(R.string.tab_all_audio))
-        binding.tabLayout.addTab(binding.tabLayout.newTab().setText(R.string.tab_videos))
         binding.tabLayout.addTab(binding.tabLayout.newTab().setText(R.string.tab_folders))
         binding.tabLayout.addTab(binding.tabLayout.newTab().setText(R.string.tab_recent))
         binding.tabLayout.addTab(binding.tabLayout.newTab().setText(R.string.tab_favorites))
@@ -165,59 +163,51 @@ class AudioLibraryActivity : AppCompatActivity() {
         }
     }
 
-    private fun requiredPermissions(): Array<String> {
+    private fun requiredPermission(): String {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
-        } else {
-            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
-    }
-
-    private fun hasAudioPermission(): Boolean {
-        val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
-        return ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun hasAudioPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            this,
+            requiredPermission()
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun checkPermissionAndLoad() {
-        val missing = requiredPermissions().filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) {
-            loadAllMedia()
+        if (hasAudioPermission()) {
+            loadAllAudio()
         } else {
-            mediaPermLauncher.launch(missing.toTypedArray())
+            audioPermLauncher.launch(requiredPermission())
         }
     }
 
-    private fun loadAllMedia() {
+    private fun loadAllAudio() {
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 allAudioTracks = MediaStoreAudioHelper.queryAllDeviceAudio(applicationContext)
-                allVideoTracks = MediaStoreAudioHelper.queryAllDeviceVideos(applicationContext)
-                allFolders = MediaStoreAudioHelper.groupIntoFolders(allAudioTracks, allVideoTracks)
+                audioFolders = MediaStoreAudioHelper.groupIntoFolders(allAudioTracks, emptyList())
             }
             renderCurrentView()
         }
     }
 
     private fun renderCurrentView() {
-        val isFoldersTab = currentTab == 2
-        val isPlaylistTab = currentTab == 5
+        val isFoldersTab = currentTab == 1
+        val isPlaylistTab = currentTab == 4
 
         if (isFoldersTab && openedFolder == null) {
             binding.playlistActionBar.visibility = View.GONE
-            val filteredFolders = if (searchQuery.isEmpty()) {
-                allFolders
-            } else {
-                allFolders.filter { it.name.contains(searchQuery, ignoreCase = true) }
+            val filtered = if (searchQuery.isEmpty()) audioFolders else audioFolders.filter {
+                it.name.contains(searchQuery, ignoreCase = true)
             }
             binding.rvLibrary.adapter = foldersAdapter
-            foldersAdapter.submitList(filteredFolders)
-            binding.tvLibraryEmpty.visibility = if (filteredFolders.isEmpty()) View.VISIBLE else View.GONE
+            foldersAdapter.submitList(filtered)
+            binding.tvLibraryEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
             return
         }
 
@@ -246,16 +236,14 @@ class AudioLibraryActivity : AppCompatActivity() {
             binding.playlistActionBar.visibility = View.GONE
         }
 
-        val combined = allAudioTracks + allVideoTracks
-        val byUri = combined.associateBy { it.uri.toString() }
+        val byUri = allAudioTracks.associateBy { it.uri.toString() }
         val baseList: List<RecordingItem> = when (currentTab) {
             0 -> allAudioTracks
-            1 -> allVideoTracks
-            2 -> openedFolder?.items ?: emptyList()
-            3 -> AudioLibraryStore.getRecents(this).mapNotNull { byUri[it] }
-            4 -> {
+            1 -> openedFolder?.items ?: emptyList()
+            2 -> AudioLibraryStore.getRecents(this).mapNotNull { byUri[it] }
+            3 -> {
                 val favs = AudioLibraryStore.getFavorites(this)
-                combined.filter { favs.contains(it.uri.toString()) }
+                allAudioTracks.filter { favs.contains(it.uri.toString()) }
             }
             else -> {
                 val plUris = AudioLibraryStore.getPlaylists(this)[openedPlaylistName] ?: emptyList()
@@ -274,28 +262,16 @@ class AudioLibraryActivity : AppCompatActivity() {
         binding.tvLibraryEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun openMediaItem(queue: List<RecordingItem>, index: Int) {
+    private fun openPlayer(queue: List<RecordingItem>, index: Int) {
         if (queue.isEmpty()) return
-        val selected = queue[index]
-        if (selected.isVideo) {
-            AudioLibraryStore.addRecent(this, selected.uri.toString())
-            val intent = Intent(this, VideoPlayerActivity::class.java).apply {
-                putExtra(VideoPlayerActivity.EXTRA_VIDEO_URI, selected.uri.toString())
-                putExtra(VideoPlayerActivity.EXTRA_VIDEO_NAME, selected.displayName)
-            }
-            startActivity(intent)
-        } else {
-            val audioQueue = queue.filter { !it.isVideo }
-            val audioIndex = audioQueue.indexOfFirst { it.uri == selected.uri }.coerceAtLeast(0)
-            val uris = ArrayList(audioQueue.map { it.uri.toString() })
-            val names = ArrayList(audioQueue.map { it.displayName })
-            val intent = Intent(this, PlayerActivity::class.java).apply {
-                putStringArrayListExtra(PlayerActivity.EXTRA_QUEUE_URIS, uris)
-                putStringArrayListExtra(PlayerActivity.EXTRA_QUEUE_NAMES, names)
-                putExtra(PlayerActivity.EXTRA_QUEUE_INDEX, audioIndex)
-            }
-            startActivity(intent)
+        val uris = ArrayList(queue.map { it.uri.toString() })
+        val names = ArrayList(queue.map { it.displayName })
+        val intent = Intent(this, PlayerActivity::class.java).apply {
+            putStringArrayListExtra(PlayerActivity.EXTRA_QUEUE_URIS, uris)
+            putStringArrayListExtra(PlayerActivity.EXTRA_QUEUE_NAMES, names)
+            putExtra(PlayerActivity.EXTRA_QUEUE_INDEX, index)
         }
+        startActivity(intent)
     }
 
     private fun promptCreatePlaylist(onCreated: ((String) -> Unit)? = null) {
@@ -345,7 +321,7 @@ class AudioLibraryActivity : AppCompatActivity() {
 
     private fun shareItem(item: RecordingItem) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = if (item.isVideo) "video/*" else "audio/*"
+            type = "audio/*"
             putExtra(Intent.EXTRA_STREAM, item.uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

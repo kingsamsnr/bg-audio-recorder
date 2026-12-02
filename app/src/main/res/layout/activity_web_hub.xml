@@ -3,7 +3,7 @@
     android:id="@+id/webHubRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F1020"
+    android:background="@drawable/bg_red_blue_gradient"
     android:orientation="vertical"
     android:padding="12dp">
 
@@ -25,17 +25,17 @@
         <EditText
             android:id="@+id/etWebUrl"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="42dp"
             android:layout_marginHorizontal="6dp"
             android:layout_weight="1"
-            android:background="#1E2038"
+            android:background="#33000000"
             android:hint="@string/url_hint"
             android:imeOptions="actionGo"
             android:inputType="textUri"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="14dp"
             android:singleLine="true"
             android:textColor="#FFFFFF"
-            android:textColorHint="#8888AA"
+            android:textColorHint="#B0B0D0"
             android:textSize="13sp" />
 
         <Button
@@ -74,8 +74,8 @@
             <TextView
                 android:id="@+id/tileYoutube"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_margin="6dp"
+                android:layout_height="96dp"
+                android:layout_margin="5dp"
                 android:layout_weight="1"
                 android:background="#D32F2F"
                 android:gravity="center"
@@ -87,8 +87,8 @@
             <TextView
                 android:id="@+id/tileArchive"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_margin="6dp"
+                android:layout_height="96dp"
+                android:layout_margin="5dp"
                 android:layout_weight="1"
                 android:background="#5E35B1"
                 android:gravity="center"
@@ -100,8 +100,8 @@
             <TextView
                 android:id="@+id/tilePixabay"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_margin="6dp"
+                android:layout_height="96dp"
+                android:layout_margin="5dp"
                 android:layout_weight="1"
                 android:background="#00897B"
                 android:gravity="center"
@@ -120,8 +120,8 @@
             <TextView
                 android:id="@+id/tileSoundCloud"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_margin="6dp"
+                android:layout_height="96dp"
+                android:layout_margin="5dp"
                 android:layout_weight="1"
                 android:background="#EF6C00"
                 android:gravity="center"
@@ -133,8 +133,8 @@
             <TextView
                 android:id="@+id/tileVimeo"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_margin="6dp"
+                android:layout_height="96dp"
+                android:layout_margin="5dp"
                 android:layout_weight="1"
                 android:background="#0288D1"
                 android:gravity="center"
@@ -146,10 +146,10 @@
             <TextView
                 android:id="@+id/tileGoogle"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
-                android:layout_margin="6dp"
+                android:layout_height="96dp"
+                android:layout_margin="5dp"
                 android:layout_weight="1"
-                android:background="#3949AB"
+                android:background="#1E3A8A"
                 android:gravity="center"
                 android:text="🌐\nSearch Web"
                 android:textColor="#FFFFFF"
@@ -162,8 +162,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:gravity="center"
-            android:text="Tap any site tile or enter a direct media URL above.\nDirect MP3/M4A/MP4 links download automatically to Downloads/RECDIO."
-            android:textColor="#9999BB"
+            android:text="Tap any site tile or enter a direct media URL above.\nDirect MP3/M4A/MP4 links download to Downloads/RECDIO."
+            android:textColor="#D0D0EC"
             android:textSize="12sp" />
     </LinearLayout>
 

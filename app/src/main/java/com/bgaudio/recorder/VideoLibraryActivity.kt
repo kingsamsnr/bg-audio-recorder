@@ -1,0 +1,206 @@
+package com.bgaudio.recorder
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.bgaudio.recorder.databinding.ActivityVideoLibraryBinding
+import com.google.android.material.tabs.TabLayout
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class VideoLibraryActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityVideoLibraryBinding
+    private lateinit var trackAdapter: LibraryTrackAdapter
+    private lateinit var foldersAdapter: FoldersAdapter
+
+    private var allVideos: List<RecordingItem> = emptyList()
+    private var videoFolders: List<MediaFolder> = emptyList()
+    private var currentTab = 0 // 0=All, 1=Folders, 2=Recent, 3=Favorites
+    private var openedFolder: MediaFolder? = null
+    private var searchQuery: String = ""
+
+    private val videoPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            loadVideos()
+        } else {
+            Toast.makeText(this, R.string.err_audio_permission, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityVideoLibraryBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+        val basePadding = (16 * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(binding.videoLibraryRoot) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(
+                basePadding + bars.left,
+                basePadding + bars.top,
+                basePadding + bars.right,
+                basePadding + bars.bottom
+            )
+            insets
+        }
+
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.title = getString(R.string.video_library_title)
+
+        setupAdapters()
+        setupTabsAndSearch()
+        checkPermissionAndLoad()
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
+    private fun setupAdapters() {
+        trackAdapter = LibraryTrackAdapter(
+            isFavoriteCheck = { AudioLibraryStore.isFavorite(this, it.uri.toString()) },
+            isInsidePlaylist = { false },
+            onPlay = { queue, index ->
+                val item = queue[index]
+                AudioLibraryStore.addRecent(this, item.uri.toString())
+                startActivity(Intent(this, VideoPlayerActivity::class.java).apply {
+                    putExtra(VideoPlayerActivity.EXTRA_VIDEO_URI, item.uri.toString())
+                    putExtra(VideoPlayerActivity.EXTRA_VIDEO_NAME, item.displayName)
+                })
+            },
+            onToggleFavorite = { item ->
+                AudioLibraryStore.toggleFavorite(this, item.uri.toString())
+                if (currentTab == 3) renderCurrentView()
+            },
+            onAddToPlaylist = {},
+            onRemoveFromPlaylist = {},
+            onShare = { item ->
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                    type = "video/*"
+                    putExtra(Intent.EXTRA_STREAM, item.uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }, getString(R.string.action_share)))
+            }
+        )
+
+        foldersAdapter = FoldersAdapter { folder ->
+            openedFolder = folder
+            renderCurrentView()
+        }
+
+        binding.rvVideoLibrary.layoutManager = LinearLayoutManager(this)
+        binding.rvVideoLibrary.adapter = trackAdapter
+    }
+
+    private fun setupTabsAndSearch() {
+        binding.videoTabLayout.addTab(binding.videoTabLayout.newTab().setText(R.string.tab_all_audio))
+        binding.videoTabLayout.addTab(binding.videoTabLayout.newTab().setText(R.string.tab_folders))
+        binding.videoTabLayout.addTab(binding.videoTabLayout.newTab().setText(R.string.tab_recent))
+        binding.videoTabLayout.addTab(binding.videoTabLayout.newTab().setText(R.string.tab_favorites))
+
+        binding.videoTabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                currentTab = tab.position
+                openedFolder = null
+                renderCurrentView()
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab) {}
+            override fun onTabReselected(tab: TabLayout.Tab) {}
+        })
+
+        binding.etVideoSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim() ?: ""
+                renderCurrentView()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        binding.btnBackVideoFolders.setOnClickListener {
+            openedFolder = null
+            renderCurrentView()
+        }
+    }
+
+    private fun requiredPermission(): String {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_VIDEO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+    }
+
+    private fun checkPermissionAndLoad() {
+        val perm = requiredPermission()
+        if (ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED) {
+            loadVideos()
+        } else {
+            videoPermLauncher.launch(perm)
+        }
+    }
+
+    private fun loadVideos() {
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                allVideos = MediaStoreAudioHelper.queryAllDeviceVideos(applicationContext)
+                videoFolders = MediaStoreAudioHelper.groupIntoFolders(emptyList(), allVideos)
+            }
+            renderCurrentView()
+        }
+    }
+
+    private fun renderCurrentView() {
+        if (currentTab == 1 && openedFolder == null) {
+            binding.btnBackVideoFolders.visibility = View.GONE
+            val filtered = if (searchQuery.isEmpty()) videoFolders else videoFolders.filter {
+                it.name.contains(searchQuery, ignoreCase = true)
+            }
+            binding.rvVideoLibrary.adapter = foldersAdapter
+            foldersAdapter.submitList(filtered)
+            binding.tvVideoEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+            return
+        }
+
+        binding.btnBackVideoFolders.visibility =
+            if (currentTab == 1 && openedFolder != null) View.VISIBLE else View.GONE
+
+        val byUri = allVideos.associateBy { it.uri.toString() }
+        val baseList = when (currentTab) {
+            0 -> allVideos
+            1 -> openedFolder?.items ?: emptyList()
+            2 -> AudioLibraryStore.getRecents(this).mapNotNull { byUri[it] }
+            else -> {
+                val favs = AudioLibraryStore.getFavorites(this)
+                allVideos.filter { favs.contains(it.uri.toString()) }
+            }
+        }
+
+        val filtered = if (searchQuery.isEmpty()) baseList else baseList.filter {
+            it.displayName.contains(searchQuery, ignoreCase = true)
+        }
+        binding.rvVideoLibrary.adapter = trackAdapter
+        trackAdapter.submitList(filtered)
+        binding.tvVideoEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+    }
+}

@@ -3,7 +3,7 @@
     android:id="@+id/playerRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_player_gradient"
+    android:background="@drawable/bg_red_blue_gradient"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="24dp">

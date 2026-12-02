@@ -38,9 +38,19 @@
             android:theme="@style/Theme.BgAudioRecorder.Translucent" />
 
         <activity
+            android:name=".RecorderActivity"
+            android:exported="false"
+            android:label="@string/recorder_title" />
+
+        <activity
             android:name=".AudioLibraryActivity"
             android:exported="false"
             android:label="@string/library_title" />
+
+        <activity
+            android:name=".VideoLibraryActivity"
+            android:exported="false"
+            android:label="@string/video_library_title" />
 
         <activity
             android:name=".VideoPlayerActivity"
