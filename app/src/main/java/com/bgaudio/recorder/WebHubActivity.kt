@@ -28,8 +28,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.bgaudio.recorder.databinding.ActivityWebHubBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import org.json.JSONArray
 
 class WebHubActivity : AppCompatActivity() {
+
+    companion object {
+        private const val PREFS_ADULT = "recdio_adult_bookmarks"
+        private const val KEY_ADULT_LIST = "adult_urls_json"
+    }
 
     private lateinit var binding: ActivityWebHubBinding
     private var lastDetectedDownloadUrl: String? = null
@@ -73,7 +79,7 @@ class WebHubActivity : AppCompatActivity() {
             lastDetectedDownloadUrl = url
             lastDetectedMime = mimeType
             val suggested = URLUtil.guessFileName(url, contentDisposition, mimeType)
-            showDownloadSheet(url, suggested, mimeType)
+            showDownloadSheet(url, suggested, mimeType, isDirectFile = true)
         }
 
         binding.btnWebHome.setOnClickListener { showHomeGrid() }
@@ -88,6 +94,7 @@ class WebHubActivity : AppCompatActivity() {
             } else false
         }
 
+        // Social & Media
         binding.tileYoutube.setOnClickListener { openSite("https://m.youtube.com") }
         binding.tileFacebook.setOnClickListener { openSite("https://m.facebook.com") }
         binding.tileTikTok.setOnClickListener { openSite("https://www.tiktok.com") }
@@ -97,6 +104,21 @@ class WebHubActivity : AppCompatActivity() {
         binding.tileArchive.setOnClickListener { openSite("https://archive.org/details/audio") }
         binding.tilePixabay.setOnClickListener { openSite("https://pixabay.com/music/") }
         binding.tileVimeo.setOnClickListener { openSite("https://vimeo.com") }
+
+        // Viral & World News
+        binding.tileViralNews.setOnClickListener { openSite("https://news.google.com") }
+        binding.tileRedditPopular.setOnClickListener { openSite("https://www.reddit.com/r/popular/") }
+        binding.tileBbcNews.setOnClickListener { openSite("https://www.bbc.com/news") }
+
+        // Educational Sites
+        binding.tileKhan.setOnClickListener { openSite("https://www.khanacademy.org") }
+        binding.tileCoursera.setOnClickListener { openSite("https://www.coursera.org") }
+        binding.tileMitOcw.setOnClickListener { openSite("https://ocw.mit.edu") }
+        binding.tileTed.setOnClickListener { openSite("https://www.ted.com") }
+        binding.tileWiki.setOnClickListener { openSite("https://en.wikipedia.org") }
+        binding.tileScholar.setOnClickListener { openSite("https://scholar.google.com") }
+
+        // Search & 18+ Bookmarks
         binding.tileGoogle.setOnClickListener { openSite("https://www.google.com") }
         binding.tileAdult.setOnClickListener { promptAdultGate() }
 
@@ -142,16 +164,66 @@ class WebHubActivity : AppCompatActivity() {
     }
 
     private fun promptAdultGate() {
+        AlertDialog.Builder(this)
+            .setTitle("18+ Age Verification")
+            .setMessage("Confirm you are 18+ to open your custom 18+ Bookmarks directory.")
+            .setPositiveButton("I am 18+") { _, _ -> showAdultBookmarksDialog() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun getAdultBookmarks(): MutableList<String> {
+        val raw = getSharedPreferences(PREFS_ADULT, Context.MODE_PRIVATE)
+            .getString(KEY_ADULT_LIST, null) ?: return mutableListOf()
+        return runCatching {
+            val arr = JSONArray(raw)
+            MutableList(arr.length()) { i -> arr.getString(i) }
+        }.getOrDefault(mutableListOf())
+    }
+
+    private fun saveAdultBookmarks(list: List<String>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(it) }
+        getSharedPreferences(PREFS_ADULT, Context.MODE_PRIVATE)
+            .edit().putString(KEY_ADULT_LIST, arr.toString()).apply()
+    }
+
+    private fun showAdultBookmarksDialog() {
+        val list = getAdultBookmarks()
+        if (list.isEmpty()) {
+            promptAddAdultBookmark()
+            return
+        }
+        val items = list.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("18+ Bookmarks (${list.size})")
+            .setItems(items) { _, which ->
+                navigateTo(items[which])
+            }
+            .setPositiveButton("+ Add Site") { _, _ ->
+                promptAddAdultBookmark()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun promptAddAdultBookmark() {
         val urlInput = EditText(this).apply {
             hint = "Enter 18+ site URL (e.g. https://...)"
         }
         AlertDialog.Builder(this)
-            .setTitle("18+ Age Verification")
-            .setMessage("Confirm you are 18+ and enter the site URL you wish to visit:")
+            .setTitle("Add 18+ Site Bookmark")
             .setView(urlInput)
-            .setPositiveButton("Continue") { _, _ ->
+            .setPositiveButton("Save & Open") { _, _ ->
                 val raw = urlInput.text.toString().trim()
-                if (raw.isNotEmpty()) navigateTo(raw)
+                if (raw.isNotEmpty()) {
+                    val list = getAdultBookmarks()
+                    if (!list.contains(raw)) {
+                        list.add(0, raw)
+                        saveAdultBookmarks(list)
+                    }
+                    navigateTo(raw)
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -161,13 +233,31 @@ class WebHubActivity : AppCompatActivity() {
         val currentUrl = binding.webView.url ?: ""
         if (lastDetectedDownloadUrl != null) {
             val name = URLUtil.guessFileName(lastDetectedDownloadUrl, null, lastDetectedMime)
-            showDownloadSheet(lastDetectedDownloadUrl, name, lastDetectedMime)
+            showDownloadSheet(lastDetectedDownloadUrl, name, lastDetectedMime, isDirectFile = true)
             return
         }
-        val js = "(function(){var v=document.querySelector('video,audio');return v?(v.currentSrc||v.src||''):'';})()"
+        val js = """
+            (function(){
+                var v = document.querySelector('video,audio');
+                if (v) {
+                    var s = v.currentSrc || v.src || '';
+                    if (!s) {
+                        var srcEl = v.querySelector('source');
+                        if (srcEl) s = srcEl.src || '';
+                    }
+                    if (s) return s;
+                }
+                var links = document.querySelectorAll('a[href]');
+                for (var i = 0; i < links.length; i++) {
+                    var h = links[i].href || '';
+                    if (/\.(mp4|mp3|m4a|webm|wav|aac|pdf)(\?.*)?$/i.test(h)) return h;
+                }
+                return '';
+            })()
+        """.trimIndent()
         binding.webView.evaluateJavascript(js) { raw ->
             val mediaSrc = raw?.trim('"')?.takeIf {
-                it.startsWith("http://") || it.startsWith("https://")
+                (it.startsWith("http://") || it.startsWith("https://")) && !it.startsWith("blob:")
             }
             val title = binding.webView.title ?: "media_download"
             val guessedName = if (mediaSrc != null) {
@@ -183,7 +273,7 @@ class WebHubActivity : AppCompatActivity() {
         mediaUrl: String?,
         suggestedName: String,
         mimeType: String?,
-        isDirectFile: Boolean = true
+        isDirectFile: Boolean
     ) {
         val dialog = BottomSheetDialog(this)
         val sheetView = LayoutInflater.from(this).inflate(R.layout.sheet_download_options, null)
@@ -202,36 +292,46 @@ class WebHubActivity : AppCompatActivity() {
 
         val downloadable = isDirectFile && !mediaUrl.isNullOrBlank() && !mediaUrl.startsWith("blob:")
         if (downloadable) {
-            tvStatus.text = "Direct media stream ready to download."
-            btnDirect.isEnabled = true
+            tvStatus.text = "Direct media link detected and ready to download."
+            btnDirect.text = "DOWNLOAD"
         } else {
-            tvStatus.text = "Protected/streaming page detected (e.g. YouTube/TikTok). Direct stream download is blocked by the site—use Floating Recorder to capture audio."
-            btnDirect.isEnabled = false
+            tvStatus.text = "This site uses a protected/encrypted stream (e.g. YouTube/TikTok). Tap below to capture internal audio with Floating Recorder."
+            btnDirect.text = "CAPTURE WITH FLOATING RECORDER"
         }
 
         btnDirect.setOnClickListener {
-            val url = mediaUrl ?: return@setOnClickListener
-            val ext = when (rgFormat.checkedRadioButtonId) {
-                R.id.rbAudio128M4a -> ".m4a"
-                R.id.rbAudio128Mp3, R.id.rbAudio256Mp3 -> ".mp3"
-                else -> ".mp4"
+            if (downloadable) {
+                val url = mediaUrl ?: return@setOnClickListener
+                val ext = when (rgFormat.checkedRadioButtonId) {
+                    R.id.rbAudio128M4a -> ".m4a"
+                    R.id.rbAudio128Mp3, R.id.rbAudio256Mp3 -> ".mp3"
+                    else -> ".mp4"
+                }
+                val rawName = etFileName.text.toString().trim().ifEmpty { baseName }
+                val finalName = if (rawName.endsWith(ext, ignoreCase = true)) rawName else "$rawName$ext"
+                enqueueDownload(url, finalName, mimeType)
+                dialog.dismiss()
+            } else {
+                dialog.dismiss()
+                launchFloatingCapture()
             }
-            val rawName = etFileName.text.toString().trim().ifEmpty { baseName }
-            val finalName = if (rawName.endsWith(ext, ignoreCase = true)) rawName else "$rawName$ext"
-            enqueueDownload(url, finalName, mimeType)
-            dialog.dismiss()
         }
 
         btnFloatRec.setOnClickListener {
             dialog.dismiss()
-            if (Settings.canDrawOverlays(this)) {
-                FloatingOverlayController.show(this, RecordingMode.INTERNAL_ONLY, false)
-            } else {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-            }
+            launchFloatingCapture()
         }
 
         dialog.show()
+    }
+
+    private fun launchFloatingCapture() {
+        if (Settings.canDrawOverlays(this)) {
+            FloatingOverlayController.show(this, RecordingMode.INTERNAL_ONLY, false)
+            Toast.makeText(this, "Tap Rec on the floating bar to record!", Toast.LENGTH_SHORT).show()
+        } else {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
     }
 
     private fun enqueueDownload(url: String, fileName: String, mimeType: String?) {
