@@ -154,6 +154,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, AudioLibraryActivity::class.java))
         }
 
+        binding.btnOpenWebHub.setOnClickListener {
+            startActivity(Intent(this, WebHubActivity::class.java))
+        }
+
         observeServiceState()
         refreshRecordingsList()
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BG Audio Recorder</string>
+    <string name="app_name">RECDIO APP</string>
     <string name="mode_label">Audio Sources</string>
     <string name="mode_internal">Internal Audio (Device)</string>
     <string name="mode_mic">Microphone (Voice / Mix)</string>
@@ -64,4 +64,13 @@
     <string name="repeat_one">Repeat: 1</string>
     <string name="shuffle_on">Shuffle: On</string>
     <string name="shuffle_off">Shuffle: Off</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_videos">Videos</string>
+    <string name="video_player_title">Video Player</string>
+    <string name="web_hub_title">Web &amp; Media Hub</string>
+    <string name="open_web_hub">Web &amp; Media Hub</string>
+    <string name="back_to_folders">← All Folders</string>
+    <string name="url_hint">Enter website or media URL…</string>
+    <string name="go">Go</string>
+    <string name="download_started">Downloading %1$s…</string>
 </resources>

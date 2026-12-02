@@ -4,6 +4,7 @@
     android:id="@+id/libraryRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_player_gradient"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -11,19 +12,25 @@
         android:id="@+id/etSearch"
         android:layout_width="match_parent"
         android:layout_height="44dp"
-        android:background="@android:drawable/edit_text"
+        android:background="#1E2038"
         android:hint="@string/search_audio_hint"
         android:imeOptions="actionSearch"
         android:inputType="text"
-        android:paddingHorizontal="12dp"
-        android:singleLine="true" />
+        android:paddingHorizontal="14dp"
+        android:singleLine="true"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#8888AA" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        app:tabMode="fixed" />
+        android:background="@android:color/transparent"
+        app:tabIndicatorColor="#FF4081"
+        app:tabMode="scrollable"
+        app:tabSelectedTextColor="#FFFFFF"
+        app:tabTextColor="#9999BB" />
 
     <LinearLayout
         android:id="@+id/playlistActionBar"
@@ -40,6 +47,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/back_to_playlists"
+            android:textColor="#80D8FF"
             android:visibility="gone" />
 
         <View
@@ -52,7 +60,9 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:text="@string/new_playlist" />
+            android:backgroundTint="#E53935"
+            android:text="@string/new_playlist"
+            android:textColor="#FFFFFF" />
     </LinearLayout>
 
     <TextView
@@ -62,6 +72,7 @@
         android:layout_marginTop="24dp"
         android:gravity="center"
         android:text="@string/no_tracks_found"
+        android:textColor="#9999BB"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView

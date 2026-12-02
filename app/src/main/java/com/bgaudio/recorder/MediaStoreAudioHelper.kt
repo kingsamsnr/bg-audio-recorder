@@ -17,7 +17,14 @@ data class RecordingItem(
     val displayName: String,
     val durationMs: Long,
     val sizeBytes: Long,
-    val dateAddedSec: Long
+    val dateAddedSec: Long,
+    val isVideo: Boolean = false,
+    val folderName: String = "Audio"
+)
+
+data class MediaFolder(
+    val name: String,
+    val items: List<RecordingItem>
 )
 
 data class PendingRecording(
@@ -137,7 +144,8 @@ object MediaStoreAudioHelper {
             MediaStore.Audio.Media.DISPLAY_NAME,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.SIZE,
-            MediaStore.Audio.Media.DATE_ADDED
+            MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.BUCKET_DISPLAY_NAME
         )
         val selection = "${MediaStore.Audio.Media.IS_PENDING} = 0 AND ${MediaStore.Audio.Media.DURATION} > 1000"
         val sortOrder = "${MediaStore.Audio.Media.DATE_ADDED} DESC"
@@ -154,16 +162,69 @@ object MediaStoreAudioHelper {
             val durCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
             val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            val bucketCol = cursor.getColumnIndex(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val name = cursor.getString(nameCol) ?: continue
                 val durationMs = cursor.getLong(durCol)
                 val sizeBytes = cursor.getLong(sizeCol)
                 val dateAddedSec = cursor.getLong(dateCol)
+                val folder = if (bucketCol >= 0) cursor.getString(bucketCol) ?: "Audio" else "Audio"
                 val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                items.add(RecordingItem(uri, name, durationMs, sizeBytes, dateAddedSec))
+                items.add(RecordingItem(uri, name, durationMs, sizeBytes, dateAddedSec, isVideo = false, folderName = folder))
             }
         }
         return items
+    }
+
+    fun queryAllDeviceVideos(context: Context): List<RecordingItem> {
+        val items = mutableListOf<RecordingItem>()
+        val projection = arrayOf(
+            MediaStore.Video.Media._ID,
+            MediaStore.Video.Media.DISPLAY_NAME,
+            MediaStore.Video.Media.DURATION,
+            MediaStore.Video.Media.SIZE,
+            MediaStore.Video.Media.DATE_ADDED,
+            MediaStore.Video.Media.BUCKET_DISPLAY_NAME
+        )
+        val selection = "${MediaStore.Video.Media.IS_PENDING} = 0 AND ${MediaStore.Video.Media.DURATION} > 500"
+        val sortOrder = "${MediaStore.Video.Media.DATE_ADDED} DESC"
+
+        context.contentResolver.query(
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            null,
+            sortOrder
+        )?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
+            val durCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
+            val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
+            val bucketCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idCol)
+                val name = cursor.getString(nameCol) ?: continue
+                val durationMs = cursor.getLong(durCol)
+                val sizeBytes = cursor.getLong(sizeCol)
+                val dateAddedSec = cursor.getLong(dateCol)
+                val folder = if (bucketCol >= 0) cursor.getString(bucketCol) ?: "Video" else "Video"
+                val uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
+                items.add(RecordingItem(uri, name, durationMs, sizeBytes, dateAddedSec, isVideo = true, folderName = folder))
+            }
+        }
+        return items
+    }
+
+    fun groupIntoFolders(audioItems: List<RecordingItem>, videoItems: List<RecordingItem>): List<MediaFolder> {
+        val map = linkedMapOf<String, MutableList<RecordingItem>>()
+        (audioItems + videoItems)
+            .sortedByDescending { it.dateAddedSec }
+            .forEach { item ->
+                map.getOrPut(item.folderName) { mutableListOf() }.add(item)
+            }
+        return map.map { (folder, items) -> MediaFolder(folder, items) }
+            .sortedByDescending { it.items.size }
     }
 }

@@ -3,19 +3,31 @@
     android:id="@+id/playerRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_player_gradient"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="24dp">
 
     <TextView
+        android:layout_width="170dp"
+        android:layout_height="170dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_artwork_card"
+        android:elevation="12dp"
+        android:gravity="center"
+        android:text="🎵"
+        android:textSize="64sp" />
+
+    <TextView
         android:id="@+id/tvPlayerFileName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="24dp"
         android:ellipsize="middle"
         android:gravity="center"
         android:singleLine="true"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
         android:textStyle="bold" />
 
     <TextView
@@ -23,7 +35,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="#666666"
+        android:textColor="#B0B0D0"
         android:textSize="12sp"
         android:visibility="gone" />
 
@@ -31,7 +43,9 @@
         android:id="@+id/seekBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="32dp" />
+        android:layout_marginTop="28dp"
+        android:progressTint="#FF4081"
+        android:thumbTint="#FF4081" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -45,14 +59,16 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="00:00"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:textColor="#D0D0EC"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/tvTotalTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="00:00"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:textColor="#D0D0EC"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -64,47 +80,58 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPrevTrack"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:minWidth="48dp"
+            android:backgroundTint="#252746"
+            android:minWidth="46dp"
             android:paddingHorizontal="10dp"
-            android:text="⏮" />
+            android:text="⏮"
+            android:textColor="#FFFFFF" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBack10"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginStart="6dp"
+            android:backgroundTint="#252746"
             android:paddingHorizontal="10dp"
-            android:text="@string/player_back_10" />
+            android:text="@string/player_back_10"
+            android:textColor="#FFFFFF" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPlayPause"
             android:layout_width="wrap_content"
-            android:layout_height="56dp"
+            android:layout_height="58dp"
             android:layout_marginHorizontal="8dp"
+            android:backgroundTint="#E53935"
             android:minWidth="96dp"
-            android:text="@string/player_play" />
+            android:text="@string/player_play"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFwd10"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginEnd="6dp"
+            android:backgroundTint="#252746"
             android:paddingHorizontal="10dp"
-            android:text="@string/player_fwd_10" />
+            android:text="@string/player_fwd_10"
+            android:textColor="#FFFFFF" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnNextTrack"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:minWidth="48dp"
+            android:backgroundTint="#252746"
+            android:minWidth="46dp"
             android:paddingHorizontal="10dp"
-            android:text="⏭" />
+            android:text="⏭"
+            android:textColor="#FFFFFF" />
     </LinearLayout>
 
     <LinearLayout
@@ -119,7 +146,9 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="42dp"
+            android:backgroundTint="#311B92"
             android:text="@string/shuffle_off"
+            android:textColor="#FFFFFF"
             android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -127,8 +156,10 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="42dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="#00695C"
             android:text="@string/repeat_off"
+            android:textColor="#FFFFFF"
             android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -136,8 +167,10 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="42dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="#AD1457"
             android:text="1.0x"
+            android:textColor="#FFFFFF"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -154,6 +187,7 @@
             android:layout_width="wrap_content"
             android:layout_height="42dp"
             android:text="♡ Favorite"
+            android:textColor="#FF80AB"
             android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -163,6 +197,7 @@
             android:layout_height="42dp"
             android:layout_marginStart="8dp"
             android:text="+ Playlist"
+            android:textColor="#80D8FF"
             android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -172,6 +207,7 @@
             android:layout_height="42dp"
             android:layout_marginStart="8dp"
             android:text="@string/action_share"
+            android:textColor="#A7FFEB"
             android:textSize="12sp" />
     </LinearLayout>
 

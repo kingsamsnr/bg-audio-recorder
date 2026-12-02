@@ -46,11 +46,15 @@ class LibraryTrackAdapter(
         fun bind(item: RecordingItem, position: Int) {
             binding.tvTrackName.text = item.displayName
             binding.tvTrackMeta.text = "${formatDuration(item.durationMs)} • ${formatSize(item.sizeBytes)}"
+            binding.tvTrackBadge.text = if (item.isVideo) "🎬" else "🎵"
+            binding.tvTrackBadge.setBackgroundColor(
+                Color.parseColor(if (item.isVideo) "#B71C1C" else "#311B92")
+            )
 
             val fav = isFavoriteCheck(item)
             binding.btnTrackFavorite.text = if (fav) "♥" else "♡"
             binding.btnTrackFavorite.setTextColor(
-                if (fav) Color.parseColor("#B71C1C") else Color.parseColor("#757575")
+                if (fav) Color.parseColor("#FF4081") else Color.parseColor("#9999BB")
             )
 
             binding.root.setOnClickListener { onPlay(items, position) }
