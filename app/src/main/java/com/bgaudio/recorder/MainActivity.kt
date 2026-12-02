@@ -1,0 +1,233 @@
+package com.bgaudio.recorder
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.bgaudio.recorder.databinding.ActivityMainBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var adapter: RecordingsAdapter
+
+    private var pendingModeAfterPermissions: RecordingMode? = null
+    private var lastCompletedVersion = -1
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val mode = pendingModeAfterPermissions ?: return@registerForActivityResult
+        pendingModeAfterPermissions = null
+
+        val needsMic = mode == RecordingMode.MIC_ONLY || mode == RecordingMode.BOTH
+        val micGranted = !needsMic ||
+            results[Manifest.permission.RECORD_AUDIO] == true ||
+            hasPermission(Manifest.permission.RECORD_AUDIO)
+
+        if (!micGranted) {
+            showError(getString(R.string.err_mic_permission))
+            return@registerForActivityResult
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val notifGranted = results[Manifest.permission.POST_NOTIFICATIONS] == true ||
+                hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+            if (!notifGranted) {
+                showError(getString(R.string.err_notification_permission))
+                return@registerForActivityResult
+            }
+        }
+
+        proceedAfterPermissions(mode)
+    }
+
+    private val projectionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val mode = selectedMode()
+        if (result.resultCode == RESULT_OK && result.data != null) {
+            startRecordingService(mode, result.resultCode, result.data)
+        } else {
+            showError(getString(R.string.err_projection_denied))
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        adapter = RecordingsAdapter { item -> openRecording(item) }
+        binding.rvRecordings.layoutManager = LinearLayoutManager(this)
+        binding.rvRecordings.adapter = adapter
+
+        binding.btnRecordToggle.setOnClickListener {
+            if (RecordingService.uiState.value.isRecording) {
+                stopRecordingService()
+            } else {
+                beginStartFlow(selectedMode())
+            }
+        }
+
+        observeServiceState()
+        refreshRecordingsList()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshRecordingsList()
+    }
+
+    private fun observeServiceState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                RecordingService.uiState.collect { state ->
+                    updateUiForState(state)
+                }
+            }
+        }
+    }
+
+    private fun updateUiForState(state: RecordingUiState) {
+        binding.btnRecordToggle.setText(
+            if (state.isRecording) R.string.stop_recording else R.string.start_recording
+        )
+        setModeChipsEnabled(!state.isRecording)
+
+        val mins = state.elapsedSeconds / 60
+        val secs = state.elapsedSeconds % 60
+        binding.tvTimer.text = String.format(Locale.US, "%02d:%02d", mins, secs)
+
+        if (!state.errorMessage.isNullOrBlank()) {
+            showError(state.errorMessage)
+        }
+
+        if (lastCompletedVersion != state.completedVersion) {
+            lastCompletedVersion = state.completedVersion
+            refreshRecordingsList()
+        }
+    }
+
+    private fun setModeChipsEnabled(enabled: Boolean) {
+        binding.chipInternal.isEnabled = enabled
+        binding.chipMic.isEnabled = enabled
+        binding.chipBoth.isEnabled = enabled
+    }
+
+    private fun selectedMode(): RecordingMode {
+        return when (binding.modeChipGroup.checkedChipId) {
+            R.id.chipInternal -> RecordingMode.INTERNAL_ONLY
+            R.id.chipMic -> RecordingMode.MIC_ONLY
+            else -> RecordingMode.BOTH
+        }
+    }
+
+    private fun beginStartFlow(mode: RecordingMode) {
+        clearError()
+        val missing = mutableListOf<String>()
+
+        if ((mode == RecordingMode.MIC_ONLY || mode == RecordingMode.BOTH) &&
+            !hasPermission(Manifest.permission.RECORD_AUDIO)
+        ) {
+            missing.add(Manifest.permission.RECORD_AUDIO)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        if (missing.isNotEmpty()) {
+            pendingModeAfterPermissions = mode
+            permissionLauncher.launch(missing.toTypedArray())
+        } else {
+            proceedAfterPermissions(mode)
+        }
+    }
+
+    private fun proceedAfterPermissions(mode: RecordingMode) {
+        if (mode == RecordingMode.INTERNAL_ONLY || mode == RecordingMode.BOTH) {
+            val projectionManager =
+                getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
+        } else {
+            startRecordingService(mode, RESULT_CANCELED, null)
+        }
+    }
+
+    private fun startRecordingService(mode: RecordingMode, resultCode: Int, data: Intent?) {
+        val intent = Intent(this, RecordingService::class.java).apply {
+            action = RecordingService.ACTION_START
+            putExtra(RecordingService.EXTRA_MODE, mode.name)
+            putExtra(RecordingService.EXTRA_RESULT_CODE, resultCode)
+            if (data != null) {
+                putExtra(RecordingService.EXTRA_DATA_INTENT, data)
+            }
+        }
+        ContextCompat.startForegroundService(this, intent)
+    }
+
+    private fun stopRecordingService() {
+        val intent = Intent(this, RecordingService::class.java).apply {
+            action = RecordingService.ACTION_STOP
+        }
+        startService(intent)
+    }
+
+    private fun refreshRecordingsList() {
+        lifecycleScope.launch {
+            val items = withContext(Dispatchers.IO) {
+                MediaStoreAudioHelper.querySavedRecordings(applicationContext)
+            }
+            adapter.submitList(items)
+            binding.tvEmptyList.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun openRecording(item: RecordingItem) {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(item.uri, "audio/mp4")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.err_no_player, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun hasPermission(permission: String): Boolean {
+        return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun showError(message: String) {
+        binding.tvStatusError.text = message
+        binding.tvStatusError.visibility = View.VISIBLE
+        RecordingService.clearError()
+    }
+
+    private fun clearError() {
+        binding.tvStatusError.text = ""
+        binding.tvStatusError.visibility = View.GONE
+        RecordingService.clearError()
+    }
+}
