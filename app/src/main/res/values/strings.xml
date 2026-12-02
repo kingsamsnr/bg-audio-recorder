@@ -17,4 +17,8 @@
     <string name="err_notification_permission">Notification permission is needed to show recording controls.</string>
     <string name="err_projection_denied">Screen/internal audio capture permission was denied.</string>
     <string name="err_no_player">No audio player app found on this device.</string>
+    <string name="float_button">Float Over Apps</string>
+    <string name="overlay_permission_prompt">Please allow "Display over other apps" to use the floating recorder.</string>
+    <string name="overlay_start">Rec</string>
+    <string name="overlay_stop">Stop</string>
 </resources>

@@ -6,8 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +72,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val overlayPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (Settings.canDrawOverlays(this)) {
+            FloatingOverlayController.show(this, selectedMode())
+            moveTaskToBack(true)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -85,6 +96,10 @@ class MainActivity : AppCompatActivity() {
             } else {
                 beginStartFlow(selectedMode())
             }
+        }
+
+        binding.btnFloatOverApps.setOnClickListener {
+            launchFloatingOverlay()
         }
 
         observeServiceState()
@@ -223,6 +238,33 @@ class MainActivity : AppCompatActivity() {
         binding.tvStatusError.text = message
         binding.tvStatusError.visibility = View.VISIBLE
         RecordingService.clearError()
+    }
+
+    private fun launchFloatingOverlay() {
+        val mode = selectedMode()
+        if ((mode == RecordingMode.MIC_ONLY || mode == RecordingMode.BOTH) &&
+            !hasPermission(Manifest.permission.RECORD_AUDIO)
+        ) {
+            beginStartFlow(mode)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            beginStartFlow(mode)
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, R.string.overlay_permission_prompt, Toast.LENGTH_LONG).show()
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            overlayPermissionLauncher.launch(intent)
+        } else {
+            FloatingOverlayController.show(this, mode)
+            moveTaskToBack(true)
+        }
     }
 
     private fun clearError() {

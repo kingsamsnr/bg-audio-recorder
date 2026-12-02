@@ -9,9 +9,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -54,8 +51,6 @@ class RecordingService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var engine: AudioRecordingEngine? = null
     private var mediaProjection: MediaProjection? = null
-    private var audioManager: AudioManager? = null
-    private var focusRequest: AudioFocusRequest? = null
     private var startTimeMs = 0L
 
     private val timerRunnable = object : Runnable {
@@ -74,20 +69,11 @@ class RecordingService : Service() {
         }
     }
 
-    private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS ||
-            focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-        ) {
-            stopRecordingSession()
-        }
-    }
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -130,7 +116,6 @@ class RecordingService : Service() {
             }
         }
 
-        requestAudioFocus()
         startTimeMs = System.currentTimeMillis()
         _uiState.value = _uiState.value.copy(
             isRecording = true,
@@ -178,7 +163,6 @@ class RecordingService : Service() {
     private fun cleanupAfterEngineStopped() {
         mainHandler.removeCallbacks(timerRunnable)
         engine = null
-        abandonAudioFocus()
 
         runCatching {
             mediaProjection?.unregisterCallback(projectionCallback)
@@ -216,27 +200,6 @@ class RecordingService : Service() {
                 }
             }
         }
-    }
-
-    private fun requestAudioFocus() {
-        val manager = audioManager ?: return
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
-            .setOnAudioFocusChangeListener(audioFocusListener, mainHandler)
-            .build()
-        focusRequest = req
-        manager.requestAudioFocus(req)
-    }
-
-    private fun abandonAudioFocus() {
-        val manager = audioManager ?: return
-        focusRequest?.let { manager.abandonAudioFocusRequest(it) }
-        focusRequest = null
     }
 
     private fun createNotificationChannel() {
