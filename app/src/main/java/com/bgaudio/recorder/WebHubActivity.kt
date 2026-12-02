@@ -3,15 +3,21 @@ package com.bgaudio.recorder
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.provider.Settings
+import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -19,10 +25,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.bgaudio.recorder.databinding.ActivityWebHubBinding
+import com.google.android.material.bottomsheet.BottomSheetDialog
 
 class WebHubActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityWebHubBinding
+    private var lastDetectedDownloadUrl: String? = null
+    private var lastDetectedMime: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +40,7 @@ class WebHubActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-        val basePadding = (12 * resources.displayMetrics.density).toInt()
+        val basePadding = (10 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(binding.webHubRoot) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(
@@ -55,25 +64,21 @@ class WebHubActivity : AppCompatActivity() {
         binding.webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 url?.let { binding.etWebUrl.setText(it) }
+                lastDetectedDownloadUrl = null
             }
         }
-        binding.webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-            val request = DownloadManager.Request(Uri.parse(url)).apply {
-                setMimeType(mimeType)
-                addRequestHeader("User-Agent", userAgent)
-                setTitle(fileName)
-                setDescription("Downloading via RECDIO APP")
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "RECDIO/$fileName")
-            }
-            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            runCatching { dm.enqueue(request) }
-            Toast.makeText(this, getString(R.string.download_started, fileName), Toast.LENGTH_SHORT).show()
+        binding.webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+            lastDetectedDownloadUrl = url
+            lastDetectedMime = mimeType
+            val suggested = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            showDownloadSheet(url, suggested, mimeType)
         }
 
         binding.btnWebHome.setOnClickListener { showHomeGrid() }
         binding.btnWebGo.setOnClickListener { navigateTo(binding.etWebUrl.text.toString()) }
+        binding.btnOpenDownloads.setOnClickListener {
+            startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+        }
         binding.etWebUrl.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO) {
                 navigateTo(binding.etWebUrl.text.toString())
@@ -87,6 +92,28 @@ class WebHubActivity : AppCompatActivity() {
         binding.tileSoundCloud.setOnClickListener { openSite("https://m.soundcloud.com") }
         binding.tileVimeo.setOnClickListener { openSite("https://vimeo.com") }
         binding.tileGoogle.setOnClickListener { openSite("https://www.google.com") }
+
+        binding.btnWebPopup.setOnClickListener {
+            if (Settings.canDrawOverlays(this)) {
+                FloatingOverlayController.show(this, RecordingMode.INTERNAL_ONLY, false)
+                Toast.makeText(this, "Floating recorder active", Toast.LENGTH_SHORT).show()
+            } else {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }
+        }
+        binding.btnWebAudioLib.setOnClickListener {
+            startActivity(Intent(this, AudioLibraryActivity::class.java))
+        }
+        binding.btnWebShare.setOnClickListener {
+            val url = binding.webView.url ?: return@setOnClickListener
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, url)
+            }, getString(R.string.action_share)))
+        }
+        binding.btnWebDownload.setOnClickListener {
+            scanPageMediaAndOpenSheet()
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -106,9 +133,92 @@ class WebHubActivity : AppCompatActivity() {
         return true
     }
 
+    private fun scanPageMediaAndOpenSheet() {
+        val currentUrl = binding.webView.url ?: ""
+        if (lastDetectedDownloadUrl != null) {
+            val name = URLUtil.guessFileName(lastDetectedDownloadUrl, null, lastDetectedMime)
+            showDownloadSheet(lastDetectedDownloadUrl, name, lastDetectedMime)
+            return
+        }
+        val js = "(function(){var v=document.querySelector('video,audio');return v?(v.currentSrc||v.src||''):'';})()"
+        binding.webView.evaluateJavascript(js) { raw ->
+            val mediaSrc = raw?.trim('"')?.takeIf {
+                it.startsWith("http://") || it.startsWith("https://")
+            }
+            val title = binding.webView.title ?: "media_download"
+            val guessedName = if (mediaSrc != null) {
+                URLUtil.guessFileName(mediaSrc, null, null)
+            } else {
+                title.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(32) + ".mp4"
+            }
+            showDownloadSheet(mediaSrc ?: currentUrl, guessedName, null, isDirectFile = mediaSrc != null)
+        }
+    }
+
+    private fun showDownloadSheet(
+        mediaUrl: String?,
+        suggestedName: String,
+        mimeType: String?,
+        isDirectFile: Boolean = true
+    ) {
+        val dialog = BottomSheetDialog(this)
+        val sheetView = LayoutInflater.from(this).inflate(R.layout.sheet_download_options, null)
+        dialog.setContentView(sheetView)
+
+        val tvTitle = sheetView.findViewById<TextView>(R.id.tvSheetTitle)
+        val etFileName = sheetView.findViewById<EditText>(R.id.etSheetFileName)
+        val tvStatus = sheetView.findViewById<TextView>(R.id.tvSheetStatus)
+        val btnDirect = sheetView.findViewById<Button>(R.id.btnSheetDownloadDirect)
+        val btnFloatRec = sheetView.findViewById<Button>(R.id.btnSheetFloatRecord)
+
+        tvTitle.text = binding.webView.title ?: "Media Download"
+        etFileName.setText(suggestedName)
+
+        val downloadable = isDirectFile && !mediaUrl.isNullOrBlank() && !mediaUrl.startsWith("blob:")
+        if (downloadable) {
+            tvStatus.text = "Direct media stream ready to download."
+            btnDirect.isEnabled = true
+        } else {
+            tvStatus.text = "Protected/streaming page detected (e.g. YouTube). Direct download is unavailable—use Floating Recorder to capture internal audio."
+            btnDirect.isEnabled = false
+        }
+
+        btnDirect.setOnClickListener {
+            val url = mediaUrl ?: return@setOnClickListener
+            val fileName = etFileName.text.toString().trim().ifEmpty { suggestedName }
+            enqueueDownload(url, fileName, mimeType)
+            dialog.dismiss()
+        }
+
+        btnFloatRec.setOnClickListener {
+            dialog.dismiss()
+            if (Settings.canDrawOverlays(this)) {
+                FloatingOverlayController.show(this, RecordingMode.INTERNAL_ONLY, false)
+            } else {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun enqueueDownload(url: String, fileName: String, mimeType: String?) {
+        val request = DownloadManager.Request(Uri.parse(url)).apply {
+            if (mimeType != null) setMimeType(mimeType)
+            setTitle(fileName)
+            setDescription("Downloading via RECDIO APP")
+            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "RECDIO/$fileName")
+        }
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        runCatching { dm.enqueue(request) }
+        Toast.makeText(this, getString(R.string.download_started, fileName), Toast.LENGTH_SHORT).show()
+    }
+
     private fun openSite(url: String) {
         binding.siteGridContainer.visibility = View.GONE
         binding.webView.visibility = View.VISIBLE
+        binding.webActionBar.visibility = View.VISIBLE
         binding.etWebUrl.setText(url)
         binding.webView.loadUrl(url)
     }
@@ -128,6 +238,7 @@ class WebHubActivity : AppCompatActivity() {
 
     private fun showHomeGrid() {
         binding.webView.visibility = View.GONE
+        binding.webActionBar.visibility = View.GONE
         binding.siteGridContainer.visibility = View.VISIBLE
     }
 }

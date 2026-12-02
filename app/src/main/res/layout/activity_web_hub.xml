@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_red_blue_gradient"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,7 +15,7 @@
 
         <TextView
             android:id="@+id/btnWebHome"
-            android:layout_width="38dp"
+            android:layout_width="36dp"
             android:layout_height="40dp"
             android:gravity="center"
             android:text="⊞"
@@ -25,14 +25,14 @@
         <EditText
             android:id="@+id/etWebUrl"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:layout_marginHorizontal="6dp"
             android:layout_weight="1"
             android:background="#33000000"
             android:hint="@string/url_hint"
             android:imeOptions="actionGo"
             android:inputType="textUri"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="12dp"
             android:singleLine="true"
             android:textColor="#FFFFFF"
             android:textColorHint="#B0B0D0"
@@ -41,12 +41,24 @@
         <Button
             android:id="@+id/btnWebGo"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="38dp"
             android:backgroundTint="#E53935"
-            android:minWidth="52dp"
+            android:minWidth="48dp"
+            android:paddingHorizontal="10dp"
             android:text="@string/go"
             android:textColor="#FFFFFF"
             android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/btnOpenDownloads"
+            android:layout_width="36dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:text="⬇"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -162,7 +174,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:gravity="center"
-            android:text="Tap any site tile or enter a direct media URL above.\nDirect MP3/M4A/MP4 links download to Downloads/RECDIO."
+            android:text="Tap any site tile or enter a direct media URL above.\nUse the bottom bar while browsing to Popup, Share, or Download."
             android:textColor="#D0D0EC"
             android:textSize="12sp" />
     </LinearLayout>
@@ -174,5 +186,56 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1"
         android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/webActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="#55000000"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/btnWebPopup"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="⧉ Popup"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/btnWebAudioLib"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="🎧 Audio"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/btnWebShare"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="↗ Share"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnWebDownload"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="#E53935"
+            android:text="⬇ Download"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </LinearLayout>
