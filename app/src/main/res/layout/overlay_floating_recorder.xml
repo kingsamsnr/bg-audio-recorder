@@ -11,7 +11,7 @@
 
     <TextView
         android:id="@+id/tvDragHandle"
-        android:layout_width="22dp"
+        android:layout_width="20dp"
         android:layout_height="28dp"
         android:gravity="center"
         android:text="⋮⋮"
@@ -19,11 +19,18 @@
         android:textSize="14sp"
         android:textStyle="bold" />
 
+    <View
+        android:id="@+id/vSignalDot"
+        android:layout_width="10dp"
+        android:layout_height="10dp"
+        android:layout_marginStart="2dp"
+        android:background="@drawable/bg_signal_dot" />
+
     <TextView
         android:id="@+id/tvOverlayMode"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="2dp"
+        android:layout_marginStart="6dp"
         android:text="INT"
         android:textColor="#CCCCCC"
         android:textSize="11sp"
@@ -33,24 +40,34 @@
         android:id="@+id/tvOverlayTimer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="6dp"
         android:text="00:00"
         android:textColor="#FFFFFF"
-        android:textSize="14sp"
+        android:textSize="13sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/btnOverlayMuteMic"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginStart="6dp"
+        android:gravity="center"
+        android:text="🎙"
+        android:textSize="14sp"
+        android:visibility="gone" />
 
     <Button
         android:id="@+id/btnOverlayPause"
         android:layout_width="wrap_content"
         android:layout_height="34dp"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="6dp"
         android:backgroundTint="#424242"
-        android:minWidth="56dp"
-        android:paddingHorizontal="10dp"
+        android:minWidth="52dp"
+        android:paddingHorizontal="8dp"
         android:paddingVertical="0dp"
         android:text="@string/pause_recording"
         android:textColor="#FFFFFF"
-        android:textSize="12sp"
+        android:textSize="11sp"
         android:visibility="gone" />
 
     <Button
@@ -59,16 +76,16 @@
         android:layout_height="34dp"
         android:layout_marginStart="6dp"
         android:backgroundTint="#B71C1C"
-        android:minWidth="56dp"
-        android:paddingHorizontal="10dp"
+        android:minWidth="52dp"
+        android:paddingHorizontal="8dp"
         android:paddingVertical="0dp"
         android:text="@string/overlay_start"
         android:textColor="#FFFFFF"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
 
     <TextView
         android:id="@+id/btnOverlayClose"
-        android:layout_width="28dp"
+        android:layout_width="26dp"
         android:layout_height="28dp"
         android:layout_marginStart="4dp"
         android:gravity="center"
