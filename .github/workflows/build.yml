@@ -7,6 +7,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +39,10 @@ jobs:
           name: bg-audio-recorder-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Delete previous workflow runs
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --repo "${{ github.repository }}" --workflow=build.yml --json databaseId --jq ".[] | select(.databaseId != ${{ github.run_id }}) | .databaseId" | xargs -r -n1 gh run delete --repo "${{ github.repository }}"

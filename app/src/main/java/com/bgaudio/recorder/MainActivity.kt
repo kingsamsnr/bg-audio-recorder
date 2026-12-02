@@ -15,6 +15,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -86,6 +88,29 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val basePadding = resources.displayMetrics.density.let { (20 * it).toInt() }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(
+                basePadding + bars.left,
+                basePadding + bars.top,
+                basePadding + bars.right,
+                basePadding + bars.bottom
+            )
+            insets
+        }
+
+        binding.switchInternal.setOnCheckedChangeListener { _, isChecked ->
+            if (!isChecked && !binding.switchMic.isChecked) {
+                binding.switchMic.isChecked = true
+            }
+        }
+        binding.switchMic.setOnCheckedChangeListener { _, isChecked ->
+            if (!isChecked && !binding.switchInternal.isChecked) {
+                binding.switchInternal.isChecked = true
+            }
+        }
+
         adapter = RecordingsAdapter { item -> openRecording(item) }
         binding.rvRecordings.layoutManager = LinearLayoutManager(this)
         binding.rvRecordings.adapter = adapter
@@ -142,16 +167,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setModeChipsEnabled(enabled: Boolean) {
-        binding.chipInternal.isEnabled = enabled
-        binding.chipMic.isEnabled = enabled
-        binding.chipBoth.isEnabled = enabled
+        binding.switchInternal.isEnabled = enabled
+        binding.switchMic.isEnabled = enabled
     }
 
     private fun selectedMode(): RecordingMode {
-        return when (binding.modeChipGroup.checkedChipId) {
-            R.id.chipInternal -> RecordingMode.INTERNAL_ONLY
-            R.id.chipMic -> RecordingMode.MIC_ONLY
-            else -> RecordingMode.BOTH
+        val useInternal = binding.switchInternal.isChecked
+        val useMic = binding.switchMic.isChecked
+        return when {
+            useInternal && useMic -> RecordingMode.BOTH
+            useInternal -> RecordingMode.INTERNAL_ONLY
+            else -> RecordingMode.MIC_ONLY
         }
     }
 

@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BG Audio Recorder</string>
-    <string name="mode_label">Audio Source</string>
-    <string name="mode_internal">Internal Audio Only</string>
-    <string name="mode_mic">Microphone Only</string>
+    <string name="mode_label">Audio Sources</string>
+    <string name="mode_internal">Internal Audio (Device)</string>
+    <string name="mode_mic">Microphone (Voice / Mix)</string>
     <string name="mode_both">Both (Mixed)</string>
+    <string name="err_no_source_selected">Select at least one audio source.</string>
     <string name="start_recording">Start Recording</string>
     <string name="stop_recording">Stop Recording</string>
     <string name="saved_recordings">Saved Recordings</string>

@@ -11,6 +11,8 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.media.projection.MediaProjection
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -28,7 +30,7 @@ class AudioRecordingEngine(
     companion object {
         private const val SAMPLE_RATE = 44100
         private const val CHANNEL_COUNT = 1
-        private const val BIT_RATE = 128_000
+        private const val BIT_RATE = 192_000
         private const val CHUNK_SHORTS = 1024
         private const val CODEC_TIMEOUT_US = 10_000L
     }
@@ -40,6 +42,10 @@ class AudioRecordingEngine(
 
     private var micRecord: AudioRecord? = null
     private var internalRecord: AudioRecord? = null
+    private var noiseSuppressor: NoiseSuppressor? = null
+    private var echoCanceler: AcousticEchoCanceler? = null
+
+    private val pcmByteBuffer = ByteBuffer.allocate(CHUNK_SHORTS * 2).order(ByteOrder.LITTLE_ENDIAN)
 
     fun start() {
         if (!isRecording.compareAndSet(false, true)) return
@@ -55,18 +61,29 @@ class AudioRecordingEngine(
 
     @SuppressLint("MissingPermission")
     private fun createMicRecord(minBufferBytes: Int): AudioRecord {
-        return AudioRecord(
-            MediaRecorder.AudioSource.MIC,
+        val record = AudioRecord(
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
             minBufferBytes
-        ).also {
-            if (it.state != AudioRecord.STATE_INITIALIZED) {
-                it.release()
-                throw IllegalStateException("Microphone AudioRecord failed to initialize")
-            }
+        )
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            record.release()
+            throw IllegalStateException("Microphone AudioRecord failed to initialize")
         }
+        val sessionId = record.audioSessionId
+        if (NoiseSuppressor.isAvailable()) {
+            noiseSuppressor = runCatching {
+                NoiseSuppressor.create(sessionId)?.apply { enabled = true }
+            }.getOrNull()
+        }
+        if (AcousticEchoCanceler.isAvailable()) {
+            echoCanceler = runCatching {
+                AcousticEchoCanceler.create(sessionId)?.apply { enabled = true }
+            }.getOrNull()
+        }
+        return record
     }
 
     @SuppressLint("MissingPermission")
@@ -115,8 +132,8 @@ class AudioRecordingEngine(
                     SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT
-                ),
-                CHUNK_SHORTS * 4
+                ) * 2,
+                CHUNK_SHORTS * 8
             )
 
             if (mode == RecordingMode.MIC_ONLY || mode == RecordingMode.BOTH) {
@@ -180,8 +197,12 @@ class AudioRecordingEngine(
             runCatching { internalRecord?.stop() }
             runCatching { micThread?.join(500) }
             runCatching { internalThread?.join(500) }
+            runCatching { noiseSuppressor?.release() }
+            runCatching { echoCanceler?.release() }
             runCatching { micRecord?.release() }
             runCatching { internalRecord?.release() }
+            noiseSuppressor = null
+            echoCanceler = null
             micRecord = null
             internalRecord = null
 
@@ -210,11 +231,19 @@ class AudioRecordingEngine(
         queue: ArrayBlockingQueue<ShortArray>
     ): Thread {
         return Thread({
-            val buffer = ShortArray(CHUNK_SHORTS)
+            val chunk = ShortArray(CHUNK_SHORTS)
             while (isRecording.get()) {
-                val read = record.read(buffer, 0, buffer.size)
-                if (read > 0) {
-                    val copy = buffer.copyOf(read)
+                var offset = 0
+                while (offset < CHUNK_SHORTS && isRecording.get()) {
+                    val read = record.read(chunk, offset, CHUNK_SHORTS - offset)
+                    if (read > 0) {
+                        offset += read
+                    } else {
+                        break
+                    }
+                }
+                if (offset == CHUNK_SHORTS) {
+                    val copy = chunk.copyOf()
                     if (!queue.offer(copy)) {
                         queue.poll()
                         queue.offer(copy)
@@ -232,22 +261,21 @@ class AudioRecordingEngine(
             RecordingMode.MIC_ONLY -> micQueue.poll(50, TimeUnit.MILLISECONDS)
             RecordingMode.INTERNAL_ONLY -> internalQueue.poll(50, TimeUnit.MILLISECONDS)
             RecordingMode.BOTH -> {
+                while (micQueue.size > 6) micQueue.poll()
+                while (internalQueue.size > 6) internalQueue.poll()
+
                 val mic = micQueue.poll(50, TimeUnit.MILLISECONDS) ?: return null
-                val internal = internalQueue.poll(5, TimeUnit.MILLISECONDS)
+                val internal = internalQueue.poll(25, TimeUnit.MILLISECONDS)
                 if (internal == null) mic else mixAndClamp(mic, internal)
             }
         }
     }
 
     private fun mixAndClamp(mic: ShortArray, internal: ShortArray): ShortArray {
-        val len = minOf(mic.size, internal.size)
-        val out = ShortArray(mic.size)
-        for (i in 0 until len) {
+        val out = ShortArray(CHUNK_SHORTS)
+        for (i in 0 until CHUNK_SHORTS) {
             val mixed = mic[i].toInt() + internal[i].toInt()
             out[i] = mixed.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
-        }
-        for (i in len until mic.size) {
-            out[i] = mic[i]
         }
         return out
     }
@@ -258,10 +286,10 @@ class AudioRecordingEngine(
 
         val inputBuffer = codec.getInputBuffer(inputIndex) ?: return
         inputBuffer.clear()
+        pcmByteBuffer.clear()
+        pcmByteBuffer.asShortBuffer().put(samples)
         val byteCount = samples.size * 2
-        val byteBuf = ByteBuffer.allocate(byteCount).order(ByteOrder.LITTLE_ENDIAN)
-        byteBuf.asShortBuffer().put(samples)
-        inputBuffer.put(byteBuf.array(), 0, byteCount)
+        inputBuffer.put(pcmByteBuffer.array(), 0, byteCount)
 
         val ptsUs = totalSamples * 1_000_000L / SAMPLE_RATE
         codec.queueInputBuffer(inputIndex, 0, byteCount, ptsUs, 0)

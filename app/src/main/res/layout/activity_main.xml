@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -12,42 +12,27 @@
         android:text="@string/mode_label"
         android:textAppearance="?attr/textAppearanceTitleMedium" />
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/modeChipGroup"
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switchInternal"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        app:selectionRequired="true"
-        app:singleSelection="true">
+        android:checked="true"
+        android:text="@string/mode_internal" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipInternal"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/mode_internal" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipMic"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/mode_mic" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipBoth"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="@string/mode_both" />
-    </com.google.android.material.chip.ChipGroup>
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switchMic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:checked="false"
+        android:text="@string/mode_mic" />
 
     <TextView
         android:id="@+id/tvTimer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="20dp"
         android:gravity="center"
         android:text="00:00"
         android:textAppearance="?attr/textAppearanceDisplayMedium"
@@ -80,7 +65,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="20dp"
         android:text="@string/saved_recordings"
         android:textAppearance="?attr/textAppearanceTitleMedium" />
 
