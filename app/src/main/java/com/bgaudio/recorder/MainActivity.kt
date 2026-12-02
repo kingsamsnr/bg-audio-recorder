@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -17,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -88,6 +90,10 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = !isNight
+
         val basePadding = resources.displayMetrics.density.let { (20 * it).toInt() }
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -123,6 +129,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        binding.btnPauseResume.setOnClickListener {
+            val state = RecordingService.uiState.value
+            if (!state.isRecording) return@setOnClickListener
+            val action = if (state.isPaused) {
+                RecordingService.ACTION_RESUME
+            } else {
+                RecordingService.ACTION_PAUSE
+            }
+            startService(Intent(this, RecordingService::class.java).apply { this.action = action })
+        }
+
         binding.btnFloatOverApps.setOnClickListener {
             launchFloatingOverlay()
         }
@@ -149,6 +166,10 @@ class MainActivity : AppCompatActivity() {
     private fun updateUiForState(state: RecordingUiState) {
         binding.btnRecordToggle.setText(
             if (state.isRecording) R.string.stop_recording else R.string.start_recording
+        )
+        binding.btnPauseResume.visibility = if (state.isRecording) View.VISIBLE else View.GONE
+        binding.btnPauseResume.setText(
+            if (state.isPaused) R.string.resume_recording else R.string.pause_recording
         )
         setModeChipsEnabled(!state.isRecording)
 

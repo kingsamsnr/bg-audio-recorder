@@ -36,6 +36,7 @@ class AudioRecordingEngine(
     }
 
     private val isRecording = AtomicBoolean(false)
+    private val isPaused = AtomicBoolean(false)
     private var workerThread: Thread? = null
     private var micThread: Thread? = null
     private var internalThread: Thread? = null
@@ -49,13 +50,23 @@ class AudioRecordingEngine(
 
     fun start() {
         if (!isRecording.compareAndSet(false, true)) return
+        isPaused.set(false)
 
         workerThread = Thread({
             runRecordingSession()
         }, "AudioEncoderThread").apply { start() }
     }
 
+    fun pause() {
+        isPaused.set(true)
+    }
+
+    fun resume() {
+        isPaused.set(false)
+    }
+
     fun stop() {
+        isPaused.set(false)
         isRecording.set(false)
     }
 
@@ -175,6 +186,12 @@ class AudioRecordingEngine(
             var totalSamples = 0L
 
             while (isRecording.get()) {
+                if (isPaused.get()) {
+                    micQueue.clear()
+                    internalQueue.clear()
+                    Thread.sleep(25)
+                    continue
+                }
                 val pcmChunk = nextPcmChunk(micQueue, internalQueue) ?: continue
                 feedCodecInput(codec, pcmChunk, totalSamples)
                 totalSamples += pcmChunk.size
@@ -242,7 +259,7 @@ class AudioRecordingEngine(
                         break
                     }
                 }
-                if (offset == CHUNK_SHORTS) {
+                if (offset == CHUNK_SHORTS && !isPaused.get()) {
                     val copy = chunk.copyOf()
                     if (!queue.offer(copy)) {
                         queue.poll()

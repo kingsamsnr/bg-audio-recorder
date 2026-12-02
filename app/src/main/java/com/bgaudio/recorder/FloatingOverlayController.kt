@@ -28,7 +28,7 @@ object FloatingOverlayController {
     private var windowManager: WindowManager? = null
     private var collectJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var currentMode: RecordingMode = RecordingMode.BOTH
+    private var currentMode: RecordingMode = RecordingMode.INTERNAL_ONLY
 
     fun isShowing(): Boolean = overlayView != null
 
@@ -66,7 +66,7 @@ object FloatingOverlayController {
         var initialTouchX = 0f
         var initialTouchY = 0f
 
-        view.setOnTouchListener { _, event ->
+        val dragListener = View.OnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     initialX = params.x
@@ -85,20 +85,37 @@ object FloatingOverlayController {
             }
         }
 
+        view.setOnTouchListener(dragListener)
+        view.findViewById<View>(R.id.tvDragHandle).setOnTouchListener(dragListener)
+
         val tvMode = view.findViewById<TextView>(R.id.tvOverlayMode)
         val tvTimer = view.findViewById<TextView>(R.id.tvOverlayTimer)
+        val btnPause = view.findViewById<Button>(R.id.btnOverlayPause)
         val btnToggle = view.findViewById<Button>(R.id.btnOverlayToggle)
         val btnClose = view.findViewById<TextView>(R.id.btnOverlayClose)
 
         tvMode.setOnClickListener {
             if (!RecordingService.uiState.value.isRecording) {
                 currentMode = when (currentMode) {
+                    RecordingMode.INTERNAL_ONLY -> RecordingMode.BOTH
                     RecordingMode.BOTH -> RecordingMode.MIC_ONLY
                     RecordingMode.MIC_ONLY -> RecordingMode.INTERNAL_ONLY
-                    RecordingMode.INTERNAL_ONLY -> RecordingMode.BOTH
                 }
                 updateModeLabel()
             }
+        }
+
+        btnPause.setOnClickListener {
+            val state = RecordingService.uiState.value
+            if (!state.isRecording) return@setOnClickListener
+            val action = if (state.isPaused) {
+                RecordingService.ACTION_RESUME
+            } else {
+                RecordingService.ACTION_PAUSE
+            }
+            appContext.startService(Intent(appContext, RecordingService::class.java).apply {
+                this.action = action
+            })
         }
 
         btnToggle.setOnClickListener {
@@ -125,6 +142,10 @@ object FloatingOverlayController {
                 val mins = state.elapsedSeconds / 60
                 val secs = state.elapsedSeconds % 60
                 tvTimer.text = String.format(Locale.US, "%02d:%02d", mins, secs)
+                btnPause.visibility = if (state.isRecording) View.VISIBLE else View.GONE
+                btnPause.setText(
+                    if (state.isPaused) R.string.resume_recording else R.string.pause_recording
+                )
                 btnToggle.setText(
                     if (state.isRecording) R.string.overlay_stop else R.string.overlay_start
                 )

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class RecordingUiState(
     val isRecording: Boolean = false,
+    val isPaused: Boolean = false,
     val elapsedSeconds: Long = 0L,
     val errorMessage: String? = null,
     val completedVersion: Int = 0
@@ -32,6 +33,8 @@ class RecordingService : Service() {
 
     companion object {
         const val ACTION_START = "com.bgaudio.recorder.action.START"
+        const val ACTION_PAUSE = "com.bgaudio.recorder.action.PAUSE"
+        const val ACTION_RESUME = "com.bgaudio.recorder.action.RESUME"
         const val ACTION_STOP = "com.bgaudio.recorder.action.STOP"
         const val EXTRA_MODE = "extra_mode"
         const val EXTRA_RESULT_CODE = "extra_result_code"
@@ -51,13 +54,15 @@ class RecordingService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var engine: AudioRecordingEngine? = null
     private var mediaProjection: MediaProjection? = null
-    private var startTimeMs = 0L
+    private var segmentStartMs = 0L
+    private var accumulatedMs = 0L
 
     private val timerRunnable = object : Runnable {
         override fun run() {
-            if (_uiState.value.isRecording) {
-                val elapsed = (System.currentTimeMillis() - startTimeMs) / 1000L
-                _uiState.value = _uiState.value.copy(elapsedSeconds = elapsed)
+            val state = _uiState.value
+            if (state.isRecording && !state.isPaused) {
+                val totalMs = accumulatedMs + (System.currentTimeMillis() - segmentStartMs)
+                _uiState.value = state.copy(elapsedSeconds = totalMs / 1000L)
                 mainHandler.postDelayed(this, 1000L)
             }
         }
@@ -79,6 +84,8 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> startRecordingSession(intent)
+            ACTION_PAUSE -> pauseRecordingSession()
+            ACTION_RESUME -> resumeRecordingSession()
             ACTION_STOP -> stopRecordingSession()
         }
         return START_NOT_STICKY
@@ -87,16 +94,16 @@ class RecordingService : Service() {
     private fun startRecordingSession(intent: Intent) {
         if (_uiState.value.isRecording) return
 
-        val modeName = intent.getStringExtra(EXTRA_MODE) ?: RecordingMode.MIC_ONLY.name
-        val mode = runCatching { RecordingMode.valueOf(modeName) }.getOrDefault(RecordingMode.MIC_ONLY)
+        val modeName = intent.getStringExtra(EXTRA_MODE) ?: RecordingMode.INTERNAL_ONLY.name
+        val mode = runCatching { RecordingMode.valueOf(modeName) }.getOrDefault(RecordingMode.INTERNAL_ONLY)
 
         val needsProjection = mode == RecordingMode.INTERNAL_ONLY || mode == RecordingMode.BOTH
         val serviceType = computeForegroundServiceType(mode)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, buildNotification(), serviceType)
+            startForeground(NOTIFICATION_ID, buildNotification(isPaused = false), serviceType)
         } else {
-            startForeground(NOTIFICATION_ID, buildNotification())
+            startForeground(NOTIFICATION_ID, buildNotification(isPaused = false))
         }
 
         if (needsProjection) {
@@ -116,9 +123,11 @@ class RecordingService : Service() {
             }
         }
 
-        startTimeMs = System.currentTimeMillis()
+        accumulatedMs = 0L
+        segmentStartMs = System.currentTimeMillis()
         _uiState.value = _uiState.value.copy(
             isRecording = true,
+            isPaused = false,
             elapsedSeconds = 0L,
             errorMessage = null
         )
@@ -141,6 +150,26 @@ class RecordingService : Service() {
         ).also { it.start() }
     }
 
+    private fun pauseRecordingSession() {
+        val state = _uiState.value
+        if (!state.isRecording || state.isPaused) return
+        accumulatedMs += (System.currentTimeMillis() - segmentStartMs)
+        mainHandler.removeCallbacks(timerRunnable)
+        engine?.pause()
+        _uiState.value = state.copy(isPaused = true, elapsedSeconds = accumulatedMs / 1000L)
+        updateNotification(isPaused = true)
+    }
+
+    private fun resumeRecordingSession() {
+        val state = _uiState.value
+        if (!state.isRecording || !state.isPaused) return
+        segmentStartMs = System.currentTimeMillis()
+        engine?.resume()
+        _uiState.value = state.copy(isPaused = false)
+        mainHandler.post(timerRunnable)
+        updateNotification(isPaused = false)
+    }
+
     private fun stopRecordingSession() {
         mainHandler.removeCallbacks(timerRunnable)
         val currentEngine = engine
@@ -154,6 +183,7 @@ class RecordingService : Service() {
     private fun failAndStop(message: String) {
         _uiState.value = _uiState.value.copy(
             isRecording = false,
+            isPaused = false,
             elapsedSeconds = 0L,
             errorMessage = message
         )
@@ -163,6 +193,7 @@ class RecordingService : Service() {
     private fun cleanupAfterEngineStopped() {
         mainHandler.removeCallbacks(timerRunnable)
         engine = null
+        accumulatedMs = 0L
 
         runCatching {
             mediaProjection?.unregisterCallback(projectionCallback)
@@ -173,6 +204,7 @@ class RecordingService : Service() {
         val current = _uiState.value
         _uiState.value = current.copy(
             isRecording = false,
+            isPaused = false,
             elapsedSeconds = 0L,
             completedVersion = current.completedVersion + 1
         )
@@ -212,11 +244,25 @@ class RecordingService : Service() {
         manager.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(): Notification {
+    private fun updateNotification(isPaused: Boolean) {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.notify(NOTIFICATION_ID, buildNotification(isPaused))
+    }
+
+    private fun buildNotification(isPaused: Boolean): Notification {
         val openAppIntent = PendingIntent.getActivity(
             this,
             0,
             Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val pauseResumeIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, RecordingService::class.java).apply {
+                action = if (isPaused) ACTION_RESUME else ACTION_PAUSE
+            },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
@@ -227,18 +273,29 @@ class RecordingService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+        val title = if (isPaused) {
+            getString(R.string.notification_paused_title)
+        } else {
+            getString(R.string.notification_title)
+        }
+        val pauseLabel = if (isPaused) {
+            getString(R.string.notification_resume)
+        } else {
+            getString(R.string.notification_pause)
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.notification_title))
+            .setContentTitle(title)
             .setContentText(getString(R.string.notification_text))
             .setSmallIcon(R.drawable.ic_mic)
             .setContentIntent(openAppIntent)
             .setOngoing(true)
+            .addAction(R.drawable.ic_mic, pauseLabel, pauseResumeIntent)
             .addAction(R.drawable.ic_stop, getString(R.string.notification_stop), stopIntent)
             .build()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Keep recording in background; service only stops via Stop button or interruption.
         super.onTaskRemoved(rootIntent)
     }
 
