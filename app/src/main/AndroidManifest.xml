@@ -36,6 +36,11 @@
             android:theme="@style/Theme.BgAudioRecorder.Translucent" />
 
         <activity
+            android:name=".AudioLibraryActivity"
+            android:exported="false"
+            android:label="@string/library_title" />
+
+        <activity
             android:name=".PlayerActivity"
             android:exported="true"
             android:label="@string/player_title">

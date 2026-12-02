@@ -150,6 +150,10 @@ class MainActivity : AppCompatActivity() {
             launchFloatingOverlay()
         }
 
+        binding.btnOpenLibrary.setOnClickListener {
+            startActivity(Intent(this, AudioLibraryActivity::class.java))
+        }
+
         observeServiceState()
         refreshRecordingsList()
     }

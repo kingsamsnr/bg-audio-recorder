@@ -8,29 +8,43 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.view.View
+import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.bgaudio.recorder.databinding.ActivityPlayerBinding
 import java.util.Locale
+import kotlin.random.Random
 
 class PlayerActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_AUDIO_URI = "extra_audio_uri"
         const val EXTRA_AUDIO_NAME = "extra_audio_name"
+        const val EXTRA_QUEUE_URIS = "extra_queue_uris"
+        const val EXTRA_QUEUE_NAMES = "extra_queue_names"
+        const val EXTRA_QUEUE_INDEX = "extra_queue_index"
     }
+
+    private enum class RepeatMode { OFF, ALL, ONE }
 
     private lateinit var binding: ActivityPlayerBinding
     private var mediaPlayer: MediaPlayer? = null
-    private var audioUri: Uri? = null
     private val handler = Handler(Looper.getMainLooper())
     private val speeds = floatArrayOf(1.0f, 1.25f, 1.5f, 2.0f)
     private var speedIndex = 0
     private var isUserSeeking = false
+    private var shuffleEnabled = false
+    private var repeatMode = RepeatMode.OFF
+
+    private var queueUris: List<Uri> = emptyList()
+    private var queueNames: List<String> = emptyList()
+    private var currentIndex = 0
 
     private val progressRunnable = object : Runnable {
         override fun run() {
@@ -72,18 +86,14 @@ class PlayerActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.player_title)
 
-        val uri = intent.data ?: intent.getStringExtra(EXTRA_AUDIO_URI)?.let { Uri.parse(it) }
-        if (uri == null) {
+        if (!loadQueueFromIntent()) {
             Toast.makeText(this, R.string.err_audio_load, Toast.LENGTH_SHORT).show()
             finish()
             return
         }
-        audioUri = uri
-        val name = intent.getStringExtra(EXTRA_AUDIO_NAME) ?: resolveDisplayName(uri)
-        binding.tvPlayerFileName.text = name
 
-        initPlayer(uri)
         setupControls()
+        playTrackAt(currentIndex)
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -91,28 +101,125 @@ class PlayerActivity : AppCompatActivity() {
         return true
     }
 
-    private fun initPlayer(uri: Uri) {
+    private fun loadQueueFromIntent(): Boolean {
+        val rawUris = intent.getStringArrayListExtra(EXTRA_QUEUE_URIS)
+        val rawNames = intent.getStringArrayListExtra(EXTRA_QUEUE_NAMES)
+        if (!rawUris.isNullOrEmpty()) {
+            queueUris = rawUris.map { Uri.parse(it) }
+            queueNames = if (rawNames != null && rawNames.size == rawUris.size) {
+                rawNames
+            } else {
+                queueUris.map { resolveDisplayName(it) }
+            }
+            currentIndex = intent.getIntExtra(EXTRA_QUEUE_INDEX, 0).coerceIn(0, queueUris.lastIndex)
+            return true
+        }
+
+        val singleUri = intent.data ?: intent.getStringExtra(EXTRA_AUDIO_URI)?.let { Uri.parse(it) }
+            ?: return false
+        val singleName = intent.getStringExtra(EXTRA_AUDIO_NAME) ?: resolveDisplayName(singleUri)
+        queueUris = listOf(singleUri)
+        queueNames = listOf(singleName)
+        currentIndex = 0
+        return true
+    }
+
+    private fun playTrackAt(index: Int) {
+        if (queueUris.isEmpty()) return
+        currentIndex = index.coerceIn(0, queueUris.lastIndex)
+        val uri = queueUris[currentIndex]
+        val name = queueNames[currentIndex]
+
+        AudioLibraryStore.addRecent(this, uri.toString())
+
+        binding.tvPlayerFileName.text = name
+        if (queueUris.size > 1) {
+            binding.tvQueuePosition.visibility = View.VISIBLE
+            binding.tvQueuePosition.text = "${currentIndex + 1} / ${queueUris.size}"
+        } else {
+            binding.tvQueuePosition.visibility = View.GONE
+        }
+        updateFavoriteButton()
+
+        handler.removeCallbacks(progressRunnable)
+        runCatching {
+            mediaPlayer?.stop()
+            mediaPlayer?.release()
+        }
+        mediaPlayer = null
+
         try {
             val player = MediaPlayer().apply {
                 setDataSource(this@PlayerActivity, uri)
                 prepare()
-                setOnCompletionListener {
-                    handler.removeCallbacks(progressRunnable)
-                    binding.btnPlayPause.setText(R.string.player_play)
-                    binding.seekBar.progress = 0
-                    binding.tvCurrentTime.text = "00:00"
+                if (speedIndex != 0) {
+                    runCatching { playbackParams = playbackParams.setSpeed(speeds[speedIndex]) }
                 }
+                setOnCompletionListener { handleTrackCompleted() }
             }
             mediaPlayer = player
             binding.seekBar.max = player.duration
+            binding.seekBar.progress = 0
+            binding.tvCurrentTime.text = "00:00"
             binding.tvTotalTime.text = formatTime(player.duration.toLong())
             player.start()
             binding.btnPlayPause.setText(R.string.player_pause)
             handler.post(progressRunnable)
         } catch (_: Throwable) {
             Toast.makeText(this, R.string.err_audio_load, Toast.LENGTH_SHORT).show()
-            finish()
         }
+    }
+
+    private fun handleTrackCompleted() {
+        handler.removeCallbacks(progressRunnable)
+        when (repeatMode) {
+            RepeatMode.ONE -> playTrackAt(currentIndex)
+            RepeatMode.ALL -> advanceNext(wrapAround = true)
+            RepeatMode.OFF -> {
+                if (shuffleEnabled || currentIndex < queueUris.lastIndex) {
+                    advanceNext(wrapAround = false)
+                } else {
+                    binding.btnPlayPause.setText(R.string.player_play)
+                    binding.seekBar.progress = 0
+                    binding.tvCurrentTime.text = "00:00"
+                }
+            }
+        }
+    }
+
+    private fun advanceNext(wrapAround: Boolean) {
+        if (queueUris.size <= 1) {
+            if (wrapAround) playTrackAt(0)
+            return
+        }
+        val nextIndex = if (shuffleEnabled) {
+            var pick = Random.nextInt(queueUris.size)
+            if (pick == currentIndex) pick = (currentIndex + 1) % queueUris.size
+            pick
+        } else if (currentIndex + 1 < queueUris.size) {
+            currentIndex + 1
+        } else if (wrapAround) {
+            0
+        } else {
+            return
+        }
+        playTrackAt(nextIndex)
+    }
+
+    private fun advancePrevious() {
+        val player = mediaPlayer
+        if (player != null && player.currentPosition > 3000) {
+            player.seekTo(0)
+            binding.seekBar.progress = 0
+            binding.tvCurrentTime.text = "00:00"
+            return
+        }
+        if (queueUris.size <= 1) {
+            playTrackAt(0)
+            return
+        }
+        val prev = if (currentIndex - 1 >= 0) currentIndex - 1 else queueUris.lastIndex
+        playTrackAt(prev)
     }
 
     private fun setupControls() {
@@ -129,12 +236,31 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnBack10.setOnClickListener {
-            seekBy(-10_000)
+        binding.btnPrevTrack.setOnClickListener { advancePrevious() }
+        binding.btnNextTrack.setOnClickListener { advanceNext(wrapAround = true) }
+        binding.btnBack10.setOnClickListener { seekBy(-10_000) }
+        binding.btnFwd10.setOnClickListener { seekBy(10_000) }
+
+        binding.btnShuffle.setOnClickListener {
+            shuffleEnabled = !shuffleEnabled
+            binding.btnShuffle.setText(
+                if (shuffleEnabled) R.string.shuffle_on else R.string.shuffle_off
+            )
         }
 
-        binding.btnFwd10.setOnClickListener {
-            seekBy(10_000)
+        binding.btnRepeat.setOnClickListener {
+            repeatMode = when (repeatMode) {
+                RepeatMode.OFF -> RepeatMode.ALL
+                RepeatMode.ALL -> RepeatMode.ONE
+                RepeatMode.ONE -> RepeatMode.OFF
+            }
+            binding.btnRepeat.setText(
+                when (repeatMode) {
+                    RepeatMode.OFF -> R.string.repeat_off
+                    RepeatMode.ALL -> R.string.repeat_all
+                    RepeatMode.ONE -> R.string.repeat_one
+                }
+            )
         }
 
         binding.btnSpeed.setOnClickListener {
@@ -149,8 +275,19 @@ class PlayerActivity : AppCompatActivity() {
             binding.btnSpeed.text = String.format(Locale.US, "%.2gx", speed)
         }
 
+        binding.btnPlayerFavorite.setOnClickListener {
+            val uri = queueUris.getOrNull(currentIndex) ?: return@setOnClickListener
+            AudioLibraryStore.toggleFavorite(this, uri.toString())
+            updateFavoriteButton()
+        }
+
+        binding.btnPlayerPlaylist.setOnClickListener {
+            val uri = queueUris.getOrNull(currentIndex) ?: return@setOnClickListener
+            promptAddToPlaylist(uri)
+        }
+
         binding.btnShareAudio.setOnClickListener {
-            val uri = audioUri ?: return@setOnClickListener
+            val uri = queueUris.getOrNull(currentIndex) ?: return@setOnClickListener
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "audio/*"
                 putExtra(Intent.EXTRA_STREAM, uri)
@@ -177,6 +314,51 @@ class PlayerActivity : AppCompatActivity() {
         })
     }
 
+    private fun updateFavoriteButton() {
+        val uri = queueUris.getOrNull(currentIndex) ?: return
+        val isFav = AudioLibraryStore.isFavorite(this, uri.toString())
+        binding.btnPlayerFavorite.text = if (isFav) "♥ Favorited" else "♡ Favorite"
+    }
+
+    private fun promptAddToPlaylist(uri: Uri) {
+        val playlists = AudioLibraryStore.getPlaylists(this).keys.toList()
+        if (playlists.isEmpty()) {
+            promptCreatePlaylistAndAdd(uri)
+            return
+        }
+        val options = playlists.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.add_to_playlist)
+            .setItems(options) { _, which ->
+                val chosen = options[which]
+                AudioLibraryStore.addToPlaylist(this, chosen, uri.toString())
+                Toast.makeText(this, "Added to $chosen", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton(R.string.new_playlist) { _, _ ->
+                promptCreatePlaylistAndAdd(uri)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun promptCreatePlaylistAndAdd(uri: Uri) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.playlist_name_hint)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.new_playlist)
+            .setView(input)
+            .setPositiveButton(R.string.create) { _, _ ->
+                val name = input.text.toString().trim()
+                if (AudioLibraryStore.createPlaylist(this, name)) {
+                    AudioLibraryStore.addToPlaylist(this, name, uri.toString())
+                    Toast.makeText(this, "Added to $name", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun seekBy(deltaMs: Int) {
         val player = mediaPlayer ?: return
         val target = (player.currentPosition + deltaMs).coerceIn(0, player.duration)
@@ -197,9 +379,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun formatTime(ms: Long): String {
         val totalSecs = (ms / 1000L).coerceAtLeast(0L)
-        val mins = totalSecs / 60
-        val secs = totalSecs % 60
-        return String.format(Locale.US, "%02d:%02d", mins, secs)
+        return String.format(Locale.US, "%02d:%02d", totalSecs / 60, totalSecs % 60)
     }
 
     override fun onDestroy() {
