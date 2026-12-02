@@ -24,6 +24,10 @@ import kotlinx.coroutines.flow.asStateFlow
 data class RecordingUiState(
     val isRecording: Boolean = false,
     val isPaused: Boolean = false,
+    val isAutoPaused: Boolean = false,
+    val isMicMuted: Boolean = false,
+    val isSignalActive: Boolean = false,
+    val activeMode: RecordingMode = RecordingMode.INTERNAL_ONLY,
     val elapsedSeconds: Long = 0L,
     val errorMessage: String? = null,
     val completedVersion: Int = 0
@@ -35,8 +39,10 @@ class RecordingService : Service() {
         const val ACTION_START = "com.bgaudio.recorder.action.START"
         const val ACTION_PAUSE = "com.bgaudio.recorder.action.PAUSE"
         const val ACTION_RESUME = "com.bgaudio.recorder.action.RESUME"
+        const val ACTION_TOGGLE_MIC_MUTE = "com.bgaudio.recorder.action.TOGGLE_MIC_MUTE"
         const val ACTION_STOP = "com.bgaudio.recorder.action.STOP"
         const val EXTRA_MODE = "extra_mode"
+        const val EXTRA_AUTO_PAUSE = "extra_auto_pause"
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_DATA_INTENT = "extra_data_intent"
 
@@ -60,7 +66,7 @@ class RecordingService : Service() {
     private val timerRunnable = object : Runnable {
         override fun run() {
             val state = _uiState.value
-            if (state.isRecording && !state.isPaused) {
+            if (state.isRecording && !state.isPaused && !state.isAutoPaused) {
                 val totalMs = accumulatedMs + (System.currentTimeMillis() - segmentStartMs)
                 _uiState.value = state.copy(elapsedSeconds = totalMs / 1000L)
                 mainHandler.postDelayed(this, 1000L)
@@ -86,6 +92,7 @@ class RecordingService : Service() {
             ACTION_START -> startRecordingSession(intent)
             ACTION_PAUSE -> pauseRecordingSession()
             ACTION_RESUME -> resumeRecordingSession()
+            ACTION_TOGGLE_MIC_MUTE -> toggleMicMute()
             ACTION_STOP -> stopRecordingSession()
         }
         return START_NOT_STICKY
@@ -96,6 +103,7 @@ class RecordingService : Service() {
 
         val modeName = intent.getStringExtra(EXTRA_MODE) ?: RecordingMode.INTERNAL_ONLY.name
         val mode = runCatching { RecordingMode.valueOf(modeName) }.getOrDefault(RecordingMode.INTERNAL_ONLY)
+        val autoPause = intent.getBooleanExtra(EXTRA_AUTO_PAUSE, false)
 
         val needsProjection = mode == RecordingMode.INTERNAL_ONLY || mode == RecordingMode.BOTH
         val serviceType = computeForegroundServiceType(mode)
@@ -128,6 +136,10 @@ class RecordingService : Service() {
         _uiState.value = _uiState.value.copy(
             isRecording = true,
             isPaused = false,
+            isAutoPaused = false,
+            isMicMuted = false,
+            isSignalActive = false,
+            activeMode = mode,
             elapsedSeconds = 0L,
             errorMessage = null
         )
@@ -137,6 +149,19 @@ class RecordingService : Service() {
             context = applicationContext,
             mode = mode,
             mediaProjection = mediaProjection,
+            autoPauseOnSilence = autoPause,
+            onSignalChanged = { active ->
+                mainHandler.post {
+                    if (_uiState.value.isRecording) {
+                        _uiState.value = _uiState.value.copy(isSignalActive = active)
+                    }
+                }
+            },
+            onAutoPauseChanged = { autoPaused ->
+                mainHandler.post {
+                    handleAutoPauseTransition(autoPaused)
+                }
+            },
             onError = { msg ->
                 mainHandler.post {
                     _uiState.value = _uiState.value.copy(errorMessage = msg)
@@ -150,13 +175,33 @@ class RecordingService : Service() {
         ).also { it.start() }
     }
 
+    private fun handleAutoPauseTransition(autoPaused: Boolean) {
+        val state = _uiState.value
+        if (!state.isRecording || state.isPaused) return
+        if (autoPaused && !state.isAutoPaused) {
+            accumulatedMs += (System.currentTimeMillis() - segmentStartMs)
+            mainHandler.removeCallbacks(timerRunnable)
+            _uiState.value = state.copy(isAutoPaused = true, elapsedSeconds = accumulatedMs / 1000L)
+        } else if (!autoPaused && state.isAutoPaused) {
+            segmentStartMs = System.currentTimeMillis()
+            _uiState.value = state.copy(isAutoPaused = false)
+            mainHandler.post(timerRunnable)
+        }
+    }
+
     private fun pauseRecordingSession() {
         val state = _uiState.value
         if (!state.isRecording || state.isPaused) return
-        accumulatedMs += (System.currentTimeMillis() - segmentStartMs)
+        if (!state.isAutoPaused) {
+            accumulatedMs += (System.currentTimeMillis() - segmentStartMs)
+        }
         mainHandler.removeCallbacks(timerRunnable)
         engine?.pause()
-        _uiState.value = state.copy(isPaused = true, elapsedSeconds = accumulatedMs / 1000L)
+        _uiState.value = state.copy(
+            isPaused = true,
+            isAutoPaused = false,
+            elapsedSeconds = accumulatedMs / 1000L
+        )
         updateNotification(isPaused = true)
     }
 
@@ -165,9 +210,17 @@ class RecordingService : Service() {
         if (!state.isRecording || !state.isPaused) return
         segmentStartMs = System.currentTimeMillis()
         engine?.resume()
-        _uiState.value = state.copy(isPaused = false)
+        _uiState.value = state.copy(isPaused = false, isAutoPaused = false)
         mainHandler.post(timerRunnable)
         updateNotification(isPaused = false)
+    }
+
+    private fun toggleMicMute() {
+        val state = _uiState.value
+        if (!state.isRecording) return
+        val nextMuted = !state.isMicMuted
+        engine?.setMicMuted(nextMuted)
+        _uiState.value = state.copy(isMicMuted = nextMuted)
     }
 
     private fun stopRecordingSession() {
@@ -184,6 +237,9 @@ class RecordingService : Service() {
         _uiState.value = _uiState.value.copy(
             isRecording = false,
             isPaused = false,
+            isAutoPaused = false,
+            isMicMuted = false,
+            isSignalActive = false,
             elapsedSeconds = 0L,
             errorMessage = message
         )
@@ -205,6 +261,9 @@ class RecordingService : Service() {
         _uiState.value = current.copy(
             isRecording = false,
             isPaused = false,
+            isAutoPaused = false,
+            isMicMuted = false,
+            isSignalActive = false,
             elapsedSeconds = 0L,
             completedVersion = current.completedVersion + 1
         )
@@ -293,10 +352,6 @@ class RecordingService : Service() {
             .addAction(R.drawable.ic_mic, pauseLabel, pauseResumeIntent)
             .addAction(R.drawable.ic_stop, getString(R.string.notification_stop), stopIntent)
             .build()
-    }
-
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
