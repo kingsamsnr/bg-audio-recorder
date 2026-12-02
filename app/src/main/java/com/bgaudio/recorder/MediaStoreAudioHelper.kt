@@ -14,7 +14,10 @@ import java.util.Locale
 
 data class RecordingItem(
     val uri: Uri,
-    val displayName: String
+    val displayName: String,
+    val durationMs: Long,
+    val sizeBytes: Long,
+    val dateAddedSec: Long
 )
 
 data class PendingRecording(
@@ -69,14 +72,36 @@ object MediaStoreAudioHelper {
         }
     }
 
+    fun renameRecording(context: Context, uri: Uri, newName: String): Boolean {
+        val sanitized = newName.trim().let {
+            if (it.endsWith(".m4a", ignoreCase = true)) it else "$it.m4a"
+        }
+        if (sanitized == ".m4a") return false
+        return runCatching {
+            val values = ContentValues().apply {
+                put(MediaStore.Audio.Media.DISPLAY_NAME, sanitized)
+            }
+            context.contentResolver.update(uri, values, null, null) > 0
+        }.getOrDefault(false)
+    }
+
+    fun deleteRecording(context: Context, uri: Uri): Boolean {
+        return runCatching {
+            context.contentResolver.delete(uri, null, null) > 0
+        }.getOrDefault(false)
+    }
+
     fun querySavedRecordings(context: Context): List<RecordingItem> {
         val items = mutableListOf<RecordingItem>()
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.DISPLAY_NAME
+            MediaStore.Audio.Media.DISPLAY_NAME,
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.SIZE,
+            MediaStore.Audio.Media.DATE_ADDED
         )
-        val selection = "${MediaStore.Audio.Media.DISPLAY_NAME} LIKE ? AND ${MediaStore.Audio.Media.IS_PENDING} = 0"
-        val selectionArgs = arrayOf("REC_%.m4a")
+        val selection = "${MediaStore.Audio.Media.IS_PENDING} = 0 AND ${MediaStore.Audio.Media.MIME_TYPE} LIKE ?"
+        val selectionArgs = arrayOf("audio/%")
         val sortOrder = "${MediaStore.Audio.Media.DATE_ADDED} DESC"
 
         context.contentResolver.query(
@@ -88,11 +113,18 @@ object MediaStoreAudioHelper {
         )?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+            val durCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+            val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val name = cursor.getString(nameCol) ?: continue
+                if (!name.startsWith("REC_") && !name.endsWith(".m4a", ignoreCase = true)) continue
+                val durationMs = cursor.getLong(durCol)
+                val sizeBytes = cursor.getLong(sizeCol)
+                val dateAddedSec = cursor.getLong(dateCol)
                 val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                items.add(RecordingItem(uri, name))
+                items.add(RecordingItem(uri, name, durationMs, sizeBytes, dateAddedSec))
             }
         }
         return items

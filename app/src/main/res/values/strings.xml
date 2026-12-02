@@ -27,4 +27,21 @@
     <string name="overlay_permission_prompt">Please allow "Display over other apps" to use the floating recorder.</string>
     <string name="overlay_start">Rec</string>
     <string name="overlay_stop">Stop</string>
+    <string name="auto_pause_silence">Auto-Pause on Silence</string>
+    <string name="action_play">Play</string>
+    <string name="action_share">Share</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_delete">Delete</string>
+    <string name="rename_title">Rename Recording</string>
+    <string name="delete_title">Delete Recording?</string>
+    <string name="delete_confirm">This will permanently delete "%1$s".</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="player_title">Audio Player</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_back_10">-10s</string>
+    <string name="player_fwd_10">+10s</string>
+    <string name="err_audio_load">Unable to play this audio file.</string>
 </resources>

@@ -19,11 +19,15 @@ import java.nio.ByteOrder
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 
 class AudioRecordingEngine(
     private val context: Context,
     private val mode: RecordingMode,
     private val mediaProjection: MediaProjection?,
+    private val autoPauseOnSilence: Boolean = false,
+    private val onSignalChanged: (Boolean) -> Unit = {},
+    private val onAutoPauseChanged: (Boolean) -> Unit = {},
     private val onError: (String) -> Unit,
     private val onStopped: () -> Unit
 ) {
@@ -33,10 +37,15 @@ class AudioRecordingEngine(
         private const val BIT_RATE = 192_000
         private const val CHUNK_SHORTS = 1024
         private const val CODEC_TIMEOUT_US = 10_000L
+        private const val SILENCE_THRESHOLD = 120
+        private const val SILENCE_CHUNKS_TO_PAUSE = 130 // ~3 seconds at 44.1kHz / 1024
     }
 
     private val isRecording = AtomicBoolean(false)
-    private val isPaused = AtomicBoolean(false)
+    private val isManuallyPaused = AtomicBoolean(false)
+    private val isAutoPaused = AtomicBoolean(false)
+    private val isMicMuted = AtomicBoolean(false)
+
     private var workerThread: Thread? = null
     private var micThread: Thread? = null
     private var internalThread: Thread? = null
@@ -48,9 +57,15 @@ class AudioRecordingEngine(
 
     private val pcmByteBuffer = ByteBuffer.allocate(CHUNK_SHORTS * 2).order(ByteOrder.LITTLE_ENDIAN)
 
+    @Volatile
+    private var lastSignalActive = false
+    private var silentChunkCount = 0
+
     fun start() {
         if (!isRecording.compareAndSet(false, true)) return
-        isPaused.set(false)
+        isManuallyPaused.set(false)
+        isAutoPaused.set(false)
+        silentChunkCount = 0
 
         workerThread = Thread({
             runRecordingSession()
@@ -58,15 +73,25 @@ class AudioRecordingEngine(
     }
 
     fun pause() {
-        isPaused.set(true)
+        isManuallyPaused.set(true)
+        if (isAutoPaused.compareAndSet(true, false)) {
+            onAutoPauseChanged(false)
+        }
     }
 
     fun resume() {
-        isPaused.set(false)
+        isManuallyPaused.set(false)
+        isAutoPaused.set(false)
+        silentChunkCount = 0
+    }
+
+    fun setMicMuted(muted: Boolean) {
+        isMicMuted.set(muted)
     }
 
     fun stop() {
-        isPaused.set(false)
+        isManuallyPaused.set(false)
+        isAutoPaused.set(false)
         isRecording.set(false)
     }
 
@@ -175,24 +200,27 @@ class AudioRecordingEngine(
 
             micRecord?.let { record ->
                 record.startRecording()
-                micThread = startReaderThread("MicReader", record, micQueue)
+                micThread = startReaderThread("MicReader", record, micQueue, isInternal = false)
             }
             internalRecord?.let { record ->
                 record.startRecording()
-                internalThread = startReaderThread("InternalReader", record, internalQueue)
+                internalThread = startReaderThread("InternalReader", record, internalQueue, isInternal = true)
             }
 
             val bufferInfo = MediaCodec.BufferInfo()
             var totalSamples = 0L
 
             while (isRecording.get()) {
-                if (isPaused.get()) {
+                if (isManuallyPaused.get() || isAutoPaused.get()) {
                     micQueue.clear()
                     internalQueue.clear()
+                    updateSignalState(false)
                     Thread.sleep(25)
                     continue
                 }
                 val pcmChunk = nextPcmChunk(micQueue, internalQueue) ?: continue
+                updateSignalState(hasAudioSignal(pcmChunk))
+
                 feedCodecInput(codec, pcmChunk, totalSamples)
                 totalSamples += pcmChunk.size
 
@@ -210,6 +238,7 @@ class AudioRecordingEngine(
             onError(t.message ?: "Recording failed")
         } finally {
             isRecording.set(false)
+            updateSignalState(false)
             runCatching { micRecord?.stop() }
             runCatching { internalRecord?.stop() }
             runCatching { micThread?.join(500) }
@@ -245,7 +274,8 @@ class AudioRecordingEngine(
     private fun startReaderThread(
         name: String,
         record: AudioRecord,
-        queue: ArrayBlockingQueue<ShortArray>
+        queue: ArrayBlockingQueue<ShortArray>,
+        isInternal: Boolean
     ): Thread {
         return Thread({
             val chunk = ShortArray(CHUNK_SHORTS)
@@ -259,15 +289,52 @@ class AudioRecordingEngine(
                         break
                     }
                 }
-                if (offset == CHUNK_SHORTS && !isPaused.get()) {
-                    val copy = chunk.copyOf()
-                    if (!queue.offer(copy)) {
-                        queue.poll()
-                        queue.offer(copy)
+                if (offset == CHUNK_SHORTS) {
+                    if (autoPauseOnSilence && !isManuallyPaused.get()) {
+                        val shouldTrack = isInternal || mode == RecordingMode.MIC_ONLY
+                        if (shouldTrack) {
+                            handleAutoPause(hasAudioSignal(chunk))
+                        }
+                    }
+
+                    if (!isManuallyPaused.get() && !isAutoPaused.get()) {
+                        val copy = chunk.copyOf()
+                        if (!queue.offer(copy)) {
+                            queue.poll()
+                            queue.offer(copy)
+                        }
                     }
                 }
             }
         }, name).apply { start() }
+    }
+
+    private fun handleAutoPause(hasSignal: Boolean) {
+        if (hasSignal) {
+            silentChunkCount = 0
+            if (isAutoPaused.compareAndSet(true, false)) {
+                onAutoPauseChanged(false)
+            }
+        } else {
+            silentChunkCount++
+            if (silentChunkCount >= SILENCE_CHUNKS_TO_PAUSE && isAutoPaused.compareAndSet(false, true)) {
+                onAutoPauseChanged(true)
+            }
+        }
+    }
+
+    private fun hasAudioSignal(samples: ShortArray): Boolean {
+        for (i in samples.indices step 8) {
+            if (abs(samples[i].toInt()) > SILENCE_THRESHOLD) return true
+        }
+        return false
+    }
+
+    private fun updateSignalState(active: Boolean) {
+        if (lastSignalActive != active) {
+            lastSignalActive = active
+            onSignalChanged(active)
+        }
     }
 
     private fun nextPcmChunk(
@@ -275,7 +342,10 @@ class AudioRecordingEngine(
         internalQueue: ArrayBlockingQueue<ShortArray>
     ): ShortArray? {
         return when (mode) {
-            RecordingMode.MIC_ONLY -> micQueue.poll(50, TimeUnit.MILLISECONDS)
+            RecordingMode.MIC_ONLY -> {
+                val mic = micQueue.poll(50, TimeUnit.MILLISECONDS) ?: return null
+                if (isMicMuted.get()) ShortArray(CHUNK_SHORTS) else mic
+            }
             RecordingMode.INTERNAL_ONLY -> internalQueue.poll(50, TimeUnit.MILLISECONDS)
             RecordingMode.BOTH -> {
                 while (micQueue.size > 6) micQueue.poll()
@@ -283,7 +353,12 @@ class AudioRecordingEngine(
 
                 val mic = micQueue.poll(50, TimeUnit.MILLISECONDS) ?: return null
                 val internal = internalQueue.poll(25, TimeUnit.MILLISECONDS)
-                if (internal == null) mic else mixAndClamp(mic, internal)
+                when {
+                    isMicMuted.get() && internal != null -> internal
+                    isMicMuted.get() -> ShortArray(CHUNK_SHORTS)
+                    internal == null -> mic
+                    else -> mixAndClamp(mic, internal)
+                }
             }
         }
     }

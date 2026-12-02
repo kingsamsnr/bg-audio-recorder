@@ -3,7 +3,9 @@ package com.bgaudio.recorder
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -29,13 +31,15 @@ object FloatingOverlayController {
     private var collectJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var currentMode: RecordingMode = RecordingMode.INTERNAL_ONLY
+    private var autoPauseEnabled: Boolean = false
 
     fun isShowing(): Boolean = overlayView != null
 
     @SuppressLint("ClickableViewAccessibility")
-    fun show(context: Context, initialMode: RecordingMode) {
+    fun show(context: Context, initialMode: RecordingMode, autoPauseOnSilence: Boolean = false) {
         val appContext = context.applicationContext
         if (!Settings.canDrawOverlays(appContext)) return
+        autoPauseEnabled = autoPauseOnSilence
         if (overlayView != null) {
             currentMode = initialMode
             updateModeLabel()
@@ -88,8 +92,10 @@ object FloatingOverlayController {
         view.setOnTouchListener(dragListener)
         view.findViewById<View>(R.id.tvDragHandle).setOnTouchListener(dragListener)
 
+        val signalDot = view.findViewById<View>(R.id.vSignalDot)
         val tvMode = view.findViewById<TextView>(R.id.tvOverlayMode)
         val tvTimer = view.findViewById<TextView>(R.id.tvOverlayTimer)
+        val btnMuteMic = view.findViewById<TextView>(R.id.btnOverlayMuteMic)
         val btnPause = view.findViewById<Button>(R.id.btnOverlayPause)
         val btnToggle = view.findViewById<Button>(R.id.btnOverlayToggle)
         val btnClose = view.findViewById<TextView>(R.id.btnOverlayClose)
@@ -102,6 +108,14 @@ object FloatingOverlayController {
                     RecordingMode.MIC_ONLY -> RecordingMode.INTERNAL_ONLY
                 }
                 updateModeLabel()
+            }
+        }
+
+        btnMuteMic.setOnClickListener {
+            if (RecordingService.uiState.value.isRecording) {
+                appContext.startService(Intent(appContext, RecordingService::class.java).apply {
+                    action = RecordingService.ACTION_TOGGLE_MIC_MUTE
+                })
             }
         }
 
@@ -142,6 +156,20 @@ object FloatingOverlayController {
                 val mins = state.elapsedSeconds / 60
                 val secs = state.elapsedSeconds % 60
                 tvTimer.text = String.format(Locale.US, "%02d:%02d", mins, secs)
+
+                val dotDrawable = signalDot.background as? GradientDrawable
+                val dotColor = when {
+                    !state.isRecording -> Color.parseColor("#757575")
+                    state.isPaused || state.isAutoPaused -> Color.parseColor("#FFB300")
+                    state.isSignalActive -> Color.parseColor("#4CAF50")
+                    else -> Color.parseColor("#EF5350")
+                }
+                dotDrawable?.setColor(dotColor)
+
+                val showMute = state.isRecording && state.activeMode != RecordingMode.INTERNAL_ONLY
+                btnMuteMic.visibility = if (showMute) View.VISIBLE else View.GONE
+                btnMuteMic.text = if (state.isMicMuted) "🔇" else "🎙"
+
                 btnPause.visibility = if (state.isRecording) View.VISIBLE else View.GONE
                 btnPause.setText(
                     if (state.isPaused) R.string.resume_recording else R.string.pause_recording
@@ -177,6 +205,7 @@ object FloatingOverlayController {
             val intent = Intent(appContext, RecordingService::class.java).apply {
                 action = RecordingService.ACTION_START
                 putExtra(RecordingService.EXTRA_MODE, RecordingMode.MIC_ONLY.name)
+                putExtra(RecordingService.EXTRA_AUTO_PAUSE, autoPauseEnabled)
             }
             ContextCompat.startForegroundService(appContext, intent)
         } else {
@@ -184,6 +213,7 @@ object FloatingOverlayController {
                 val promptIntent = Intent(appContext, ProjectionPromptActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     putExtra(ProjectionPromptActivity.EXTRA_MODE, currentMode.name)
+                    putExtra(ProjectionPromptActivity.EXTRA_AUTO_PAUSE, autoPauseEnabled)
                 }
                 appContext.startActivity(promptIntent)
             }

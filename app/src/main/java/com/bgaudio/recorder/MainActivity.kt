@@ -1,7 +1,6 @@
 package com.bgaudio.recorder
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,8 +11,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -80,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) {
         if (Settings.canDrawOverlays(this)) {
-            FloatingOverlayController.show(this, selectedMode())
+            FloatingOverlayController.show(this, selectedMode(), binding.switchAutoPause.isChecked)
             moveTaskToBack(true)
         }
     }
@@ -117,7 +118,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        adapter = RecordingsAdapter { item -> openRecording(item) }
+        adapter = RecordingsAdapter(
+            onPlay = { item -> openRecording(item) },
+            onShare = { item -> shareRecording(item) },
+            onRename = { item -> promptRenameRecording(item) },
+            onDelete = { item -> promptDeleteRecording(item) }
+        )
         binding.rvRecordings.layoutManager = LinearLayoutManager(this)
         binding.rvRecordings.adapter = adapter
 
@@ -190,6 +196,7 @@ class MainActivity : AppCompatActivity() {
     private fun setModeChipsEnabled(enabled: Boolean) {
         binding.switchInternal.isEnabled = enabled
         binding.switchMic.isEnabled = enabled
+        binding.switchAutoPause.isEnabled = enabled
     }
 
     private fun selectedMode(): RecordingMode {
@@ -240,6 +247,7 @@ class MainActivity : AppCompatActivity() {
         val intent = Intent(this, RecordingService::class.java).apply {
             action = RecordingService.ACTION_START
             putExtra(RecordingService.EXTRA_MODE, mode.name)
+            putExtra(RecordingService.EXTRA_AUTO_PAUSE, binding.switchAutoPause.isChecked)
             putExtra(RecordingService.EXTRA_RESULT_CODE, resultCode)
             if (data != null) {
                 putExtra(RecordingService.EXTRA_DATA_INTENT, data)
@@ -266,15 +274,57 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openRecording(item: RecordingItem) {
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(item.uri, "audio/mp4")
+        val intent = Intent(this, PlayerActivity::class.java).apply {
+            putExtra(PlayerActivity.EXTRA_AUDIO_URI, item.uri.toString())
+            putExtra(PlayerActivity.EXTRA_AUDIO_NAME, item.displayName)
+        }
+        startActivity(intent)
+    }
+
+    private fun shareRecording(item: RecordingItem) {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "audio/*"
+            putExtra(Intent.EXTRA_STREAM, item.uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.err_no_player, Toast.LENGTH_SHORT).show()
+        startActivity(Intent.createChooser(shareIntent, getString(R.string.action_share)))
+    }
+
+    private fun promptRenameRecording(item: RecordingItem) {
+        val input = EditText(this).apply {
+            setText(item.displayName.removeSuffix(".m4a"))
+            setSelection(text.length)
         }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.rename_title)
+            .setView(input)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val newName = input.text.toString()
+                lifecycleScope.launch {
+                    val ok = withContext(Dispatchers.IO) {
+                        MediaStoreAudioHelper.renameRecording(applicationContext, item.uri, newName)
+                    }
+                    if (ok) refreshRecordingsList()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun promptDeleteRecording(item: RecordingItem) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.delete_title)
+            .setMessage(getString(R.string.delete_confirm, item.displayName))
+            .setPositiveButton(R.string.delete) { _, _ ->
+                lifecycleScope.launch {
+                    val ok = withContext(Dispatchers.IO) {
+                        MediaStoreAudioHelper.deleteRecording(applicationContext, item.uri)
+                    }
+                    if (ok) refreshRecordingsList()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun hasPermission(permission: String): Boolean {
@@ -309,7 +359,7 @@ class MainActivity : AppCompatActivity() {
             )
             overlayPermissionLauncher.launch(intent)
         } else {
-            FloatingOverlayController.show(this, mode)
+            FloatingOverlayController.show(this, mode, binding.switchAutoPause.isChecked)
             moveTaskToBack(true)
         }
     }

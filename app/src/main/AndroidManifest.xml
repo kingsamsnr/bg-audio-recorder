@@ -35,6 +35,19 @@
             android:exported="false"
             android:theme="@style/Theme.BgAudioRecorder.Translucent" />
 
+        <activity
+            android:name=".PlayerActivity"
+            android:exported="true"
+            android:label="@string/player_title">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".RecordingService"
             android:exported="false"

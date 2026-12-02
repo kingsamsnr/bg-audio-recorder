@@ -28,6 +28,14 @@
         android:checked="false"
         android:text="@string/mode_mic" />
 
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switchAutoPause"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:checked="false"
+        android:text="@string/auto_pause_silence" />
+
     <TextView
         android:id="@+id/tvTimer"
         android:layout_width="match_parent"
