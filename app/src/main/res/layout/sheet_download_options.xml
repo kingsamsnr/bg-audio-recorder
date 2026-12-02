@@ -20,7 +20,7 @@
         android:id="@+id/tvSheetPath"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:text="Save to: Downloads/RECDIO/"
         android:textColor="#99B0FF"
         android:textSize="12sp" />
@@ -28,8 +28,8 @@
     <EditText
         android:id="@+id/etSheetFileName"
         android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:layout_marginTop="12dp"
+        android:layout_height="40dp"
+        android:layout_marginTop="10dp"
         android:background="#26FFFFFF"
         android:hint="File name"
         android:paddingHorizontal="12dp"
@@ -39,10 +39,85 @@
         android:textSize="13sp" />
 
     <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="🎵 Music Format"
+        android:textColor="#FF80AB"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <RadioGroup
+        android:id="@+id/rgFormatPicker"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp">
+
+        <RadioButton
+            android:id="@+id/rbAudio128M4a"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="128K (M4A) — Audio"
+            android:textColor="#FFFFFF" />
+
+        <RadioButton
+            android:id="@+id/rbAudio128Mp3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="128K (MP3) — Audio"
+            android:textColor="#FFFFFF" />
+
+        <RadioButton
+            android:id="@+id/rbAudio256Mp3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="256K (MP3) — High Quality Audio"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="🎬 Video Format"
+            android:textColor="#80D8FF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <RadioButton
+            android:id="@+id/rbVideo360"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="360P (MP4) — Standard"
+            android:textColor="#FFFFFF" />
+
+        <RadioButton
+            android:id="@+id/rbVideo480"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="480P (MP4) — SD"
+            android:textColor="#FFFFFF" />
+
+        <RadioButton
+            android:id="@+id/rbVideo720"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="720P HD (MP4)"
+            android:textColor="#FFFFFF" />
+
+        <RadioButton
+            android:id="@+id/rbVideo1080"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1080P HD (MP4)"
+            android:textColor="#FFFFFF" />
+    </RadioGroup>
+
+    <TextView
         android:id="@+id/tvSheetStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:textColor="#FFD54F"
         android:textSize="12sp" />
 
@@ -50,9 +125,9 @@
         android:id="@+id/btnSheetDownloadDirect"
         android:layout_width="match_parent"
         android:layout_height="50dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:backgroundTint="#E53935"
-        android:text="DOWNLOAD MEDIA"
+        android:text="DOWNLOAD"
         android:textColor="#FFFFFF"
         android:textStyle="bold" />
 

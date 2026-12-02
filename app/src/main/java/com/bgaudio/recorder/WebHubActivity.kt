@@ -17,9 +17,11 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -87,11 +89,16 @@ class WebHubActivity : AppCompatActivity() {
         }
 
         binding.tileYoutube.setOnClickListener { openSite("https://m.youtube.com") }
+        binding.tileFacebook.setOnClickListener { openSite("https://m.facebook.com") }
+        binding.tileTikTok.setOnClickListener { openSite("https://www.tiktok.com") }
+        binding.tileX.setOnClickListener { openSite("https://x.com") }
+        binding.tileInstagram.setOnClickListener { openSite("https://www.instagram.com") }
+        binding.tileSoundCloud.setOnClickListener { openSite("https://m.soundcloud.com") }
         binding.tileArchive.setOnClickListener { openSite("https://archive.org/details/audio") }
         binding.tilePixabay.setOnClickListener { openSite("https://pixabay.com/music/") }
-        binding.tileSoundCloud.setOnClickListener { openSite("https://m.soundcloud.com") }
         binding.tileVimeo.setOnClickListener { openSite("https://vimeo.com") }
         binding.tileGoogle.setOnClickListener { openSite("https://www.google.com") }
+        binding.tileAdult.setOnClickListener { promptAdultGate() }
 
         binding.btnWebPopup.setOnClickListener {
             if (Settings.canDrawOverlays(this)) {
@@ -111,15 +118,16 @@ class WebHubActivity : AppCompatActivity() {
                 putExtra(Intent.EXTRA_TEXT, url)
             }, getString(R.string.action_share)))
         }
-        binding.btnWebDownload.setOnClickListener {
-            scanPageMediaAndOpenSheet()
-        }
+
+        val openDownload = { scanPageMediaAndOpenSheet() }
+        binding.btnWebDownload.setOnClickListener { openDownload() }
+        binding.fabWebDownload.setOnClickListener { openDownload() }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (binding.webView.visibility == View.VISIBLE && binding.webView.canGoBack()) {
+                if (binding.webContainer.visibility == View.VISIBLE && binding.webView.canGoBack()) {
                     binding.webView.goBack()
-                } else if (binding.webView.visibility == View.VISIBLE) {
+                } else if (binding.webContainer.visibility == View.VISIBLE) {
                     showHomeGrid()
                 } else {
                     finish()
@@ -131,6 +139,22 @@ class WebHubActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
+    }
+
+    private fun promptAdultGate() {
+        val urlInput = EditText(this).apply {
+            hint = "Enter 18+ site URL (e.g. https://...)"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("18+ Age Verification")
+            .setMessage("Confirm you are 18+ and enter the site URL you wish to visit:")
+            .setView(urlInput)
+            .setPositiveButton("Continue") { _, _ ->
+                val raw = urlInput.text.toString().trim()
+                if (raw.isNotEmpty()) navigateTo(raw)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun scanPageMediaAndOpenSheet() {
@@ -149,7 +173,7 @@ class WebHubActivity : AppCompatActivity() {
             val guessedName = if (mediaSrc != null) {
                 URLUtil.guessFileName(mediaSrc, null, null)
             } else {
-                title.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(32) + ".mp4"
+                title.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(32)
             }
             showDownloadSheet(mediaSrc ?: currentUrl, guessedName, null, isDirectFile = mediaSrc != null)
         }
@@ -167,26 +191,34 @@ class WebHubActivity : AppCompatActivity() {
 
         val tvTitle = sheetView.findViewById<TextView>(R.id.tvSheetTitle)
         val etFileName = sheetView.findViewById<EditText>(R.id.etSheetFileName)
+        val rgFormat = sheetView.findViewById<RadioGroup>(R.id.rgFormatPicker)
         val tvStatus = sheetView.findViewById<TextView>(R.id.tvSheetStatus)
         val btnDirect = sheetView.findViewById<Button>(R.id.btnSheetDownloadDirect)
         val btnFloatRec = sheetView.findViewById<Button>(R.id.btnSheetFloatRecord)
 
         tvTitle.text = binding.webView.title ?: "Media Download"
-        etFileName.setText(suggestedName)
+        val baseName = suggestedName.substringBeforeLast('.')
+        etFileName.setText(baseName)
 
         val downloadable = isDirectFile && !mediaUrl.isNullOrBlank() && !mediaUrl.startsWith("blob:")
         if (downloadable) {
             tvStatus.text = "Direct media stream ready to download."
             btnDirect.isEnabled = true
         } else {
-            tvStatus.text = "Protected/streaming page detected (e.g. YouTube). Direct download is unavailable—use Floating Recorder to capture internal audio."
+            tvStatus.text = "Protected/streaming page detected (e.g. YouTube/TikTok). Direct stream download is blocked by the site—use Floating Recorder to capture audio."
             btnDirect.isEnabled = false
         }
 
         btnDirect.setOnClickListener {
             val url = mediaUrl ?: return@setOnClickListener
-            val fileName = etFileName.text.toString().trim().ifEmpty { suggestedName }
-            enqueueDownload(url, fileName, mimeType)
+            val ext = when (rgFormat.checkedRadioButtonId) {
+                R.id.rbAudio128M4a -> ".m4a"
+                R.id.rbAudio128Mp3, R.id.rbAudio256Mp3 -> ".mp3"
+                else -> ".mp4"
+            }
+            val rawName = etFileName.text.toString().trim().ifEmpty { baseName }
+            val finalName = if (rawName.endsWith(ext, ignoreCase = true)) rawName else "$rawName$ext"
+            enqueueDownload(url, finalName, mimeType)
             dialog.dismiss()
         }
 
@@ -217,7 +249,7 @@ class WebHubActivity : AppCompatActivity() {
 
     private fun openSite(url: String) {
         binding.siteGridContainer.visibility = View.GONE
-        binding.webView.visibility = View.VISIBLE
+        binding.webContainer.visibility = View.VISIBLE
         binding.webActionBar.visibility = View.VISIBLE
         binding.etWebUrl.setText(url)
         binding.webView.loadUrl(url)
@@ -237,7 +269,7 @@ class WebHubActivity : AppCompatActivity() {
     }
 
     private fun showHomeGrid() {
-        binding.webView.visibility = View.GONE
+        binding.webContainer.visibility = View.GONE
         binding.webActionBar.visibility = View.GONE
         binding.siteGridContainer.visibility = View.VISIBLE
     }
