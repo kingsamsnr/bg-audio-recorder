@@ -85,7 +85,7 @@ class WebHubActivity : AppCompatActivity() {
         binding.btnWebHome.setOnClickListener { showHomeGrid() }
         binding.btnWebGo.setOnClickListener { navigateTo(binding.etWebUrl.text.toString()) }
         binding.btnOpenDownloads.setOnClickListener {
-            startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+            startActivity(Intent(this, DownloadsActivity::class.java))
         }
         binding.etWebUrl.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO) {

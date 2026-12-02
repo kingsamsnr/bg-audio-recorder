@@ -17,7 +17,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bgaudio.recorder.databinding.ActivityAudioLibraryBinding
 import com.google.android.material.tabs.TabLayout
@@ -75,7 +77,32 @@ class AudioLibraryActivity : AppCompatActivity() {
 
         setupAdapters()
         setupTabsAndSearch()
+        setupMiniPlayer()
         checkPermissionAndLoad()
+    }
+
+    private fun setupMiniPlayer() {
+        binding.miniPlayerBar.setOnClickListener {
+            startActivity(Intent(this, PlayerActivity::class.java).apply {
+                putExtra(PlayerActivity.EXTRA_RESUME_CURRENT, true)
+            })
+        }
+        binding.btnMiniPlayPause.setOnClickListener { AudioPlaybackService.togglePlayPause() }
+        binding.btnMiniNext.setOnClickListener { AudioPlaybackService.next() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AudioPlaybackService.state.collect { st ->
+                    if (st.currentTitle.isNotEmpty()) {
+                        binding.miniPlayerBar.visibility = View.VISIBLE
+                        binding.tvMiniTitle.text = st.currentTitle
+                        binding.btnMiniPlayPause.text = if (st.isPlaying) "⏸" else "▶"
+                    } else {
+                        binding.miniPlayerBar.visibility = View.GONE
+                    }
+                }
+            }
+        }
     }
 
     override fun onResume() {

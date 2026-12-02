@@ -1,25 +1,27 @@
 package com.bgaudio.recorder
 
 import android.content.Intent
-import android.content.res.Configuration
-import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.OpenableColumns
 import android.view.View
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.media3.common.Player
 import com.bgaudio.recorder.databinding.ActivityPlayerBinding
+import kotlinx.coroutines.launch
 import java.util.Locale
-import kotlin.random.Random
 
 class PlayerActivity : AppCompatActivity() {
 
@@ -29,38 +31,13 @@ class PlayerActivity : AppCompatActivity() {
         const val EXTRA_QUEUE_URIS = "extra_queue_uris"
         const val EXTRA_QUEUE_NAMES = "extra_queue_names"
         const val EXTRA_QUEUE_INDEX = "extra_queue_index"
+        const val EXTRA_RESUME_CURRENT = "extra_resume_current"
     }
 
-    private enum class RepeatMode { OFF, ALL, ONE }
-
     private lateinit var binding: ActivityPlayerBinding
-    private var mediaPlayer: MediaPlayer? = null
-    private val handler = Handler(Looper.getMainLooper())
     private val speeds = floatArrayOf(1.0f, 1.25f, 1.5f, 2.0f)
     private var speedIndex = 0
     private var isUserSeeking = false
-    private var shuffleEnabled = false
-    private var repeatMode = RepeatMode.OFF
-
-    private var queueUris: List<Uri> = emptyList()
-    private var queueNames: List<String> = emptyList()
-    private var currentIndex = 0
-
-    private val progressRunnable = object : Runnable {
-        override fun run() {
-            val player = mediaPlayer
-            if (player != null && !isUserSeeking) {
-                runCatching {
-                    val pos = player.currentPosition
-                    binding.seekBar.progress = pos
-                    binding.tvCurrentTime.text = formatTime(pos.toLong())
-                }
-            }
-            if (mediaPlayer?.isPlaying == true) {
-                handler.postDelayed(this, 250L)
-            }
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,7 +45,6 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-
         val basePadding = (24 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(binding.playerRoot) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -84,14 +60,12 @@ class PlayerActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.player_title)
 
-        if (!loadQueueFromIntent()) {
-            Toast.makeText(this, R.string.err_audio_load, Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
-
         setupControls()
-        playTrackAt(currentIndex)
+        observePlayback()
+
+        if (!intent.getBooleanExtra(EXTRA_RESUME_CURRENT, false)) {
+            startQueueFromIntent()
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -99,200 +73,118 @@ class PlayerActivity : AppCompatActivity() {
         return true
     }
 
-    private fun loadQueueFromIntent(): Boolean {
+    private fun startQueueFromIntent() {
         val rawUris = intent.getStringArrayListExtra(EXTRA_QUEUE_URIS)
         val rawNames = intent.getStringArrayListExtra(EXTRA_QUEUE_NAMES)
         if (!rawUris.isNullOrEmpty()) {
-            queueUris = rawUris.map { Uri.parse(it) }
-            queueNames = if (rawNames != null && rawNames.size == rawUris.size) {
+            val names = if (rawNames != null && rawNames.size == rawUris.size) {
                 rawNames
             } else {
-                queueUris.map { resolveDisplayName(it) }
+                rawUris.map { resolveDisplayName(Uri.parse(it)) }
             }
-            currentIndex = intent.getIntExtra(EXTRA_QUEUE_INDEX, 0).coerceIn(0, queueUris.lastIndex)
-            return true
+            val index = intent.getIntExtra(EXTRA_QUEUE_INDEX, 0)
+            AudioPlaybackService.playQueue(this, rawUris, names, index)
+            return
         }
 
         val singleUri = intent.data ?: intent.getStringExtra(EXTRA_AUDIO_URI)?.let { Uri.parse(it) }
-            ?: return false
-        val singleName = intent.getStringExtra(EXTRA_AUDIO_NAME) ?: resolveDisplayName(singleUri)
-        queueUris = listOf(singleUri)
-        queueNames = listOf(singleName)
-        currentIndex = 0
-        return true
-    }
-
-    private fun playTrackAt(index: Int) {
-        if (queueUris.isEmpty()) return
-        currentIndex = index.coerceIn(0, queueUris.lastIndex)
-        val uri = queueUris[currentIndex]
-        val name = queueNames[currentIndex]
-
-        AudioLibraryStore.addRecent(this, uri.toString())
-
-        binding.tvPlayerFileName.text = name
-        if (queueUris.size > 1) {
-            binding.tvQueuePosition.visibility = View.VISIBLE
-            binding.tvQueuePosition.text = "${currentIndex + 1} / ${queueUris.size}"
-        } else {
-            binding.tvQueuePosition.visibility = View.GONE
-        }
-        updateFavoriteButton()
-
-        handler.removeCallbacks(progressRunnable)
-        runCatching {
-            mediaPlayer?.stop()
-            mediaPlayer?.release()
-        }
-        mediaPlayer = null
-
-        try {
-            val player = MediaPlayer().apply {
-                setDataSource(this@PlayerActivity, uri)
-                prepare()
-                if (speedIndex != 0) {
-                    runCatching { playbackParams = playbackParams.setSpeed(speeds[speedIndex]) }
-                }
-                setOnCompletionListener { handleTrackCompleted() }
-            }
-            mediaPlayer = player
-            binding.seekBar.max = player.duration
-            binding.seekBar.progress = 0
-            binding.tvCurrentTime.text = "00:00"
-            binding.tvTotalTime.text = formatTime(player.duration.toLong())
-            player.start()
-            binding.btnPlayPause.setText(R.string.player_pause)
-            handler.post(progressRunnable)
-        } catch (_: Throwable) {
+        if (singleUri != null) {
+            val singleName = intent.getStringExtra(EXTRA_AUDIO_NAME) ?: resolveDisplayName(singleUri)
+            AudioPlaybackService.playQueue(this, listOf(singleUri.toString()), listOf(singleName), 0)
+        } else if (AudioPlaybackService.state.value.currentUri.isEmpty()) {
             Toast.makeText(this, R.string.err_audio_load, Toast.LENGTH_SHORT).show()
+            finish()
         }
     }
 
-    private fun handleTrackCompleted() {
-        handler.removeCallbacks(progressRunnable)
-        when (repeatMode) {
-            RepeatMode.ONE -> playTrackAt(currentIndex)
-            RepeatMode.ALL -> advanceNext(wrapAround = true)
-            RepeatMode.OFF -> {
-                if (shuffleEnabled || currentIndex < queueUris.lastIndex) {
-                    advanceNext(wrapAround = false)
-                } else {
-                    binding.btnPlayPause.setText(R.string.player_play)
-                    binding.seekBar.progress = 0
-                    binding.tvCurrentTime.text = "00:00"
+    private fun observePlayback() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AudioPlaybackService.state.collect { st ->
+                    binding.tvPlayerFileName.text = st.currentTitle.ifEmpty { "RECDIO Player" }
+                    if (st.queueSize > 1) {
+                        binding.tvQueuePosition.visibility = View.VISIBLE
+                        binding.tvQueuePosition.text = "${st.queueIndex + 1} / ${st.queueSize}"
+                    } else {
+                        binding.tvQueuePosition.visibility = View.GONE
+                    }
+
+                    binding.btnPlayPause.setText(
+                        if (st.isPlaying) R.string.player_pause else R.string.player_play
+                    )
+                    if (!isUserSeeking) {
+                        binding.seekBar.max = st.durationMs.toInt().coerceAtLeast(0)
+                        binding.seekBar.progress = st.positionMs.toInt().coerceAtLeast(0)
+                        binding.tvCurrentTime.text = formatTime(st.positionMs)
+                    }
+                    binding.tvTotalTime.text = formatTime(st.durationMs)
+
+                    binding.btnShuffle.setText(
+                        if (st.shuffleEnabled) R.string.shuffle_on else R.string.shuffle_off
+                    )
+                    binding.btnRepeat.setText(
+                        when (st.repeatMode) {
+                            Player.REPEAT_MODE_ALL -> R.string.repeat_all
+                            Player.REPEAT_MODE_ONE -> R.string.repeat_one
+                            else -> R.string.repeat_off
+                        }
+                    )
+                    binding.btnSpeed.text = String.format(Locale.US, "%.2gx", st.speed)
+                    binding.btnPlayerSleep.text = if (st.sleepMinutesLeft > 0) {
+                        "⏲ ${st.sleepMinutesLeft}m"
+                    } else {
+                        "⏲ Sleep: Off"
+                    }
+
+                    updateFavoriteButton(st.currentUri)
                 }
             }
         }
-    }
-
-    private fun advanceNext(wrapAround: Boolean) {
-        if (queueUris.size <= 1) {
-            if (wrapAround) playTrackAt(0)
-            return
-        }
-        val nextIndex = if (shuffleEnabled) {
-            var pick = Random.nextInt(queueUris.size)
-            if (pick == currentIndex) pick = (currentIndex + 1) % queueUris.size
-            pick
-        } else if (currentIndex + 1 < queueUris.size) {
-            currentIndex + 1
-        } else if (wrapAround) {
-            0
-        } else {
-            return
-        }
-        playTrackAt(nextIndex)
-    }
-
-    private fun advancePrevious() {
-        val player = mediaPlayer
-        if (player != null && player.currentPosition > 3000) {
-            player.seekTo(0)
-            binding.seekBar.progress = 0
-            binding.tvCurrentTime.text = "00:00"
-            return
-        }
-        if (queueUris.size <= 1) {
-            playTrackAt(0)
-            return
-        }
-        val prev = if (currentIndex - 1 >= 0) currentIndex - 1 else queueUris.lastIndex
-        playTrackAt(prev)
     }
 
     private fun setupControls() {
-        binding.btnPlayPause.setOnClickListener {
-            val player = mediaPlayer ?: return@setOnClickListener
-            if (player.isPlaying) {
-                player.pause()
-                handler.removeCallbacks(progressRunnable)
-                binding.btnPlayPause.setText(R.string.player_play)
-            } else {
-                player.start()
-                binding.btnPlayPause.setText(R.string.player_pause)
-                handler.post(progressRunnable)
-            }
-        }
-
-        binding.btnPrevTrack.setOnClickListener { advancePrevious() }
-        binding.btnNextTrack.setOnClickListener { advanceNext(wrapAround = true) }
-        binding.btnBack10.setOnClickListener { seekBy(-10_000) }
-        binding.btnFwd10.setOnClickListener { seekBy(10_000) }
-
-        binding.btnShuffle.setOnClickListener {
-            shuffleEnabled = !shuffleEnabled
-            binding.btnShuffle.setText(
-                if (shuffleEnabled) R.string.shuffle_on else R.string.shuffle_off
-            )
-        }
-
-        binding.btnRepeat.setOnClickListener {
-            repeatMode = when (repeatMode) {
-                RepeatMode.OFF -> RepeatMode.ALL
-                RepeatMode.ALL -> RepeatMode.ONE
-                RepeatMode.ONE -> RepeatMode.OFF
-            }
-            binding.btnRepeat.setText(
-                when (repeatMode) {
-                    RepeatMode.OFF -> R.string.repeat_off
-                    RepeatMode.ALL -> R.string.repeat_all
-                    RepeatMode.ONE -> R.string.repeat_one
-                }
-            )
-        }
+        binding.btnPlayPause.setOnClickListener { AudioPlaybackService.togglePlayPause() }
+        binding.btnPrevTrack.setOnClickListener { AudioPlaybackService.previous() }
+        binding.btnNextTrack.setOnClickListener { AudioPlaybackService.next() }
+        binding.btnBack10.setOnClickListener { AudioPlaybackService.seekBy(-10_000L) }
+        binding.btnFwd10.setOnClickListener { AudioPlaybackService.seekBy(10_000L) }
+        binding.btnShuffle.setOnClickListener { AudioPlaybackService.toggleShuffle() }
+        binding.btnRepeat.setOnClickListener { AudioPlaybackService.cycleRepeat() }
 
         binding.btnSpeed.setOnClickListener {
-            val player = mediaPlayer ?: return@setOnClickListener
             speedIndex = (speedIndex + 1) % speeds.size
-            val speed = speeds[speedIndex]
-            runCatching {
-                val wasPlaying = player.isPlaying
-                player.playbackParams = player.playbackParams.setSpeed(speed)
-                if (!wasPlaying) player.pause()
-            }
-            binding.btnSpeed.text = String.format(Locale.US, "%.2gx", speed)
+            AudioPlaybackService.setSpeed(speeds[speedIndex])
         }
 
         binding.btnPlayerFavorite.setOnClickListener {
-            val uri = queueUris.getOrNull(currentIndex) ?: return@setOnClickListener
-            AudioLibraryStore.toggleFavorite(this, uri.toString())
-            updateFavoriteButton()
+            val uri = AudioPlaybackService.state.value.currentUri
+            if (uri.isNotEmpty()) {
+                AudioLibraryStore.toggleFavorite(this, uri)
+                updateFavoriteButton(uri)
+            }
         }
 
         binding.btnPlayerPlaylist.setOnClickListener {
-            val uri = queueUris.getOrNull(currentIndex) ?: return@setOnClickListener
-            promptAddToPlaylist(uri)
+            val uri = AudioPlaybackService.state.value.currentUri
+            if (uri.isNotEmpty()) {
+                promptAddToPlaylist(Uri.parse(uri))
+            }
         }
 
         binding.btnShareAudio.setOnClickListener {
-            val uri = queueUris.getOrNull(currentIndex) ?: return@setOnClickListener
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "audio/*"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val uriStr = AudioPlaybackService.state.value.currentUri
+            if (uriStr.isNotEmpty()) {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "audio/*"
+                    putExtra(Intent.EXTRA_STREAM, Uri.parse(uriStr))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(shareIntent, getString(R.string.action_share)))
             }
-            startActivity(Intent.createChooser(shareIntent, getString(R.string.action_share)))
         }
+
+        binding.btnPlayerEq.setOnClickListener { showEqualizerDialog() }
+        binding.btnPlayerSleep.setOnClickListener { showSleepTimerDialog() }
 
         binding.seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -307,14 +199,77 @@ class PlayerActivity : AppCompatActivity() {
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
                 isUserSeeking = false
-                mediaPlayer?.seekTo(seekBar?.progress ?: 0)
+                AudioPlaybackService.seekTo((seekBar?.progress ?: 0).toLong())
             }
         })
     }
 
-    private fun updateFavoriteButton() {
-        val uri = queueUris.getOrNull(currentIndex) ?: return
-        val isFav = AudioLibraryStore.isFavorite(this, uri.toString())
+    private fun showEqualizerDialog() {
+        val presets = AudioPlaybackService.getPresetNames()
+        val state = AudioPlaybackService.state.value
+        var selectedPreset = state.eqPresetIndex
+        var bassStrength = state.bassStrength
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, pad)
+        }
+
+        val tvBass = TextView(this).apply {
+            text = "Bass Boost: ${bassStrength / 10}%"
+            textSize = 14f
+        }
+        val seekBass = SeekBar(this).apply {
+            max = 1000
+            progress = bassStrength
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    bassStrength = p
+                    tvBass.text = "Bass Boost: ${p / 10}%"
+                    AudioPlaybackService.applyEqualizer(selectedPreset, bassStrength)
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+
+        container.addView(tvBass)
+        container.addView(seekBass)
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle(R.string.equalizer_title)
+            .setView(container)
+            .setPositiveButton("Done", null)
+
+        if (presets.isNotEmpty()) {
+            builder.setSingleChoiceItems(presets.toTypedArray(), selectedPreset) { _, which ->
+                selectedPreset = which
+                AudioPlaybackService.applyEqualizer(selectedPreset, bassStrength)
+            }
+        }
+        builder.show()
+    }
+
+    private fun showSleepTimerDialog() {
+        val labels = arrayOf("Off", "10 minutes", "15 minutes", "30 minutes", "60 minutes")
+        val mins = intArrayOf(0, 10, 15, 30, 60)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.sleep_timer_title)
+            .setItems(labels) { _, which ->
+                AudioPlaybackService.setSleepTimer(mins[which])
+                Toast.makeText(
+                    this,
+                    if (mins[which] == 0) "Sleep timer off" else "Sleep timer: ${mins[which]} min",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .show()
+    }
+
+    private fun updateFavoriteButton(uriStr: String) {
+        if (uriStr.isEmpty()) return
+        val isFav = AudioLibraryStore.isFavorite(this, uriStr)
         binding.btnPlayerFavorite.text = if (isFav) "♥ Favorited" else "♡ Favorite"
     }
 
@@ -357,14 +312,6 @@ class PlayerActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun seekBy(deltaMs: Int) {
-        val player = mediaPlayer ?: return
-        val target = (player.currentPosition + deltaMs).coerceIn(0, player.duration)
-        player.seekTo(target)
-        binding.seekBar.progress = target
-        binding.tvCurrentTime.text = formatTime(target.toLong())
-    }
-
     private fun resolveDisplayName(uri: Uri): String {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
@@ -378,15 +325,5 @@ class PlayerActivity : AppCompatActivity() {
     private fun formatTime(ms: Long): String {
         val totalSecs = (ms / 1000L).coerceAtLeast(0L)
         return String.format(Locale.US, "%02d:%02d", totalSecs / 60, totalSecs % 60)
-    }
-
-    override fun onDestroy() {
-        handler.removeCallbacks(progressRunnable)
-        runCatching {
-            mediaPlayer?.stop()
-            mediaPlayer?.release()
-        }
-        mediaPlayer = null
-        super.onDestroy()
     }
 }

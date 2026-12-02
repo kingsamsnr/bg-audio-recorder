@@ -100,7 +100,8 @@ class VideoLibraryActivity : AppCompatActivity() {
                     putExtra(Intent.EXTRA_STREAM, item.uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }, getString(R.string.action_share)))
-            }
+            },
+            onExtractAudio = { item -> extractAudioFromVideo(item) }
         )
 
         foldersAdapter = FoldersAdapter { folder ->
@@ -202,5 +203,25 @@ class VideoLibraryActivity : AppCompatActivity() {
         binding.rvVideoLibrary.adapter = trackAdapter
         trackAdapter.submitList(filtered)
         binding.tvVideoEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun extractAudioFromVideo(item: RecordingItem) {
+        Toast.makeText(this, "Extracting audio…", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    VideoToAudioExtractor.extractToM4a(applicationContext, item.uri, item.displayName)
+                }
+            }
+            result.onSuccess { outName ->
+                Toast.makeText(this@VideoLibraryActivity, "Saved: $outName", Toast.LENGTH_LONG).show()
+            }.onFailure { err ->
+                Toast.makeText(
+                    this@VideoLibraryActivity,
+                    "Extract failed: ${err.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 }

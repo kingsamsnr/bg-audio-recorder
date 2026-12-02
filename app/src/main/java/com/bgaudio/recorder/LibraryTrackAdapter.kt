@@ -15,7 +15,8 @@ class LibraryTrackAdapter(
     private val onToggleFavorite: (RecordingItem) -> Unit,
     private val onAddToPlaylist: (RecordingItem) -> Unit,
     private val onRemoveFromPlaylist: (RecordingItem) -> Unit,
-    private val onShare: (RecordingItem) -> Unit
+    private val onShare: (RecordingItem) -> Unit,
+    private val onExtractAudio: ((RecordingItem) -> Unit)? = null
 ) : RecyclerView.Adapter<LibraryTrackAdapter.ViewHolder>() {
 
     private var items: List<RecordingItem> = emptyList()
@@ -69,6 +70,9 @@ class LibraryTrackAdapter(
                     if (isInsidePlaylist()) {
                         menu.add(0, 3, 2, R.string.remove_from_playlist)
                     }
+                    if (item.isVideo && onExtractAudio != null) {
+                        menu.add(0, 5, 2, R.string.extract_audio)
+                    }
                     menu.add(0, 4, 3, R.string.action_share)
                     setOnMenuItemClickListener { menuItem ->
                         when (menuItem.itemId) {
@@ -76,6 +80,7 @@ class LibraryTrackAdapter(
                             2 -> onAddToPlaylist(item)
                             3 -> onRemoveFromPlaylist(item)
                             4 -> onShare(item)
+                            5 -> onExtractAudio?.invoke(item)
                         }
                         true
                     }

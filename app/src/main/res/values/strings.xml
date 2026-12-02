@@ -81,4 +81,9 @@
     <string name="nav_web">Web Hub</string>
     <string name="no_videos_found">No videos found</string>
     <string name="made_by_kspace">Made by Kspace Institute</string>
+    <string name="downloads_title">Downloads</string>
+    <string name="no_downloads">No downloads yet</string>
+    <string name="equalizer_title">Equalizer &amp; Bass Boost</string>
+    <string name="sleep_timer_title">Sleep Timer</string>
+    <string name="extract_audio">Extract Audio (.m4a)</string>
 </resources>
