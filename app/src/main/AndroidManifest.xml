@@ -82,6 +82,11 @@
             android:exported="false"
             android:label="@string/downloads_title" />
 
+        <activity
+            android:name=".StorageCleanerActivity"
+            android:exported="false"
+            android:label="@string/cleaner_title" />
+
         <service
             android:name=".AudioPlaybackService"
             android:exported="true"

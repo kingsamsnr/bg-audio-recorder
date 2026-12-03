@@ -481,6 +481,17 @@
             android:textColor="#FFFFFF"
             android:textSize="12sp" />
 
+        <TextView
+            android:id="@+id/btnWebChromeLogin"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="🔑 Google"
+            android:textColor="#80D8FF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
         <Button
             android:id="@+id/btnWebDownload"
             android:layout_width="wrap_content"

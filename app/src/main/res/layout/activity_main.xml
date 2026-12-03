@@ -221,6 +221,18 @@
                             android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStorageCleaner"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="#33FFFFFF"
+                    android:text="🧹 Storage Cleaner &amp; Large Files"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView

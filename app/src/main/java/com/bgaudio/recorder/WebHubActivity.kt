@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -23,6 +24,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -67,6 +69,10 @@ class WebHubActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
+        }
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(binding.webView, true)
         }
         binding.webView.webChromeClient = WebChromeClient()
         binding.webView.webViewClient = object : WebViewClient() {
@@ -139,6 +145,15 @@ class WebHubActivity : AppCompatActivity() {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, url)
             }, getString(R.string.action_share)))
+        }
+
+        binding.btnWebChromeLogin.setOnClickListener {
+            val url = binding.webView.url ?: "https://accounts.google.com"
+            runCatching {
+                CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(url))
+            }.onFailure {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
         }
 
         val openDownload = { scanPageMediaAndOpenSheet() }
@@ -335,8 +350,14 @@ class WebHubActivity : AppCompatActivity() {
     }
 
     private fun enqueueDownload(url: String, fileName: String, mimeType: String?) {
+        val cookie = CookieManager.getInstance().getCookie(url)
+        val userAgent = binding.webView.settings.userAgentString
+        val referer = binding.webView.url
         val request = DownloadManager.Request(Uri.parse(url)).apply {
             if (mimeType != null) setMimeType(mimeType)
+            if (!cookie.isNullOrBlank()) addRequestHeader("Cookie", cookie)
+            if (!userAgent.isNullOrBlank()) addRequestHeader("User-Agent", userAgent)
+            if (!referer.isNullOrBlank()) addRequestHeader("Referer", referer)
             setTitle(fileName)
             setDescription("Downloading via RECDIO APP")
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

@@ -5,11 +5,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -42,6 +45,15 @@ class VideoLibraryActivity : AppCompatActivity() {
             loadVideos()
         } else {
             Toast.makeText(this, R.string.err_audio_permission, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val deleteLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
+            loadVideos()
         }
     }
 
@@ -101,7 +113,8 @@ class VideoLibraryActivity : AppCompatActivity() {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }, getString(R.string.action_share)))
             },
-            onExtractAudio = { item -> extractAudioFromVideo(item) }
+            onExtractAudio = { item -> extractAudioFromVideo(item) },
+            onDelete = { item -> requestDeleteVideo(item) }
         )
 
         foldersAdapter = FoldersAdapter { folder ->
@@ -222,6 +235,27 @@ class VideoLibraryActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    private fun requestDeleteVideo(item: RecordingItem) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val pendingIntent = MediaStore.createDeleteRequest(contentResolver, listOf(item.uri))
+            deleteLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+        } else {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.delete_title)
+                .setMessage(getString(R.string.delete_confirm, item.displayName))
+                .setPositiveButton(R.string.delete) { _, _ ->
+                    lifecycleScope.launch {
+                        val ok = withContext(Dispatchers.IO) {
+                            MediaStoreAudioHelper.deleteRecording(applicationContext, item.uri)
+                        }
+                        if (ok) loadVideos()
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         }
     }
 }

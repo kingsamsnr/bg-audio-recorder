@@ -40,6 +40,9 @@ class MainActivity : AppCompatActivity() {
         binding.cardAudioPlayer.setOnClickListener { openAudio() }
         binding.cardVideoPlayer.setOnClickListener { openVideo() }
         binding.cardWebHub.setOnClickListener { openWeb() }
+        binding.btnStorageCleaner.setOnClickListener {
+            startActivity(Intent(this, StorageCleanerActivity::class.java))
+        }
 
         binding.navAudio.setOnClickListener { openAudio() }
         binding.navVideo.setOnClickListener { openVideo() }
