@@ -4,20 +4,25 @@ import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
@@ -28,20 +33,87 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.bgaudio.recorder.databinding.ActivityWebHubBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.tabs.TabLayout
 import org.json.JSONArray
 
 class WebHubActivity : AppCompatActivity() {
 
+    private data class SiteTile(
+        val label: String,
+        val url: String,
+        val colorHex: String,
+        val isAdultGate: Boolean = false
+    )
+
     companion object {
         private const val PREFS_ADULT = "recdio_adult_bookmarks"
         private const val KEY_ADULT_LIST = "adult_urls_json"
+        private const val CHROME_MOBILE_UA =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     }
 
     private lateinit var binding: ActivityWebHubBinding
+    private lateinit var siteAdapter: SiteGridAdapter
     private var lastDetectedDownloadUrl: String? = null
     private var lastDetectedMime: String? = null
+
+    private val categories: List<Pair<String, List<SiteTile>>> = listOf(
+        "Social & Media" to listOf(
+            SiteTile("▶\nYouTube", "https://m.youtube.com", "#D32F2F"),
+            SiteTile("f\nFacebook", "https://m.facebook.com", "#1877F2"),
+            SiteTile("♪\nTikTok", "https://www.tiktok.com/explore", "#111111"),
+            SiteTile("𝕏\nX (Twitter)", "https://x.com", "#222222"),
+            SiteTile("📷\nInstagram", "https://www.instagram.com", "#C13584"),
+            SiteTile("☁\nSoundCloud", "https://m.soundcloud.com", "#EF6C00"),
+            SiteTile("🎬\nVimeo", "https://vimeo.com", "#0288D1"),
+            SiteTile("🌐\nSearch Web", "https://www.google.com", "#1E3A8A"),
+            SiteTile("🔞\n18+ Bookmarks", "", "#880E4F", isAdultGate = true)
+        ),
+        "Business & Podcasts" to listOf(
+            SiteTile("💼\nBloomberg", "https://www.bloomberg.com", "#111111"),
+            SiteTile("📈\nReuters Biz", "https://www.reuters.com/business/", "#EF6C00"),
+            SiteTile("🏛\nForbes", "https://www.forbes.com", "#1B5E20"),
+            SiteTile("🎙\nListen Notes", "https://www.listennotes.com", "#5E35B1"),
+            SiteTile("🎧\nArchive Audio", "https://archive.org/details/audio", "#00695C"),
+            SiteTile("📰\nSubstack", "https://substack.com", "#FF6D00"),
+            SiteTile("📢\nRumble", "https://rumble.com", "#2E7D32"),
+            SiteTile("🌀\nOdysee", "https://odysee.com", "#AD1457")
+        ),
+        "Viral & News" to listOf(
+            SiteTile("🌍\nWorld Viral", "https://news.google.com", "#B71C1C"),
+            SiteTile("🔥\nReddit Popular", "https://www.reddit.com/r/popular/", "#E65100"),
+            SiteTile("📰\nBBC World", "https://www.bbc.com/news", "#283593"),
+            SiteTile("🌐\nAl Jazeera", "https://www.aljazeera.com", "#00695C"),
+            SiteTile("📡\nDW News", "https://www.dw.com", "#1565C0"),
+            SiteTile("🇫🇷\nFrance 24", "https://www.france24.com/en/", "#0277BD")
+        ),
+        "Education" to listOf(
+            SiteTile("📘\nKhan Academy", "https://www.khanacademy.org", "#00695C"),
+            SiteTile("🎓\nCoursera", "https://www.coursera.org", "#1565C0"),
+            SiteTile("🏛\nMIT OCW", "https://ocw.mit.edu", "#4A148C"),
+            SiteTile("🎤\nTED Talks", "https://www.ted.com", "#C62828"),
+            SiteTile("📚\nWikipedia", "https://en.wikipedia.org", "#37474F"),
+            SiteTile("🔬\nGoogle Scholar", "https://scholar.google.com", "#1E3A8A")
+        ),
+        "Hidden Websites" to listOf(
+            SiteTile("⏳\nWayback Machine", "https://web.archive.org", "#311B92"),
+            SiteTile("📄\narXiv Papers", "https://arxiv.org", "#B71C1C"),
+            SiteTile("📖\nDOAJ Journals", "https://doaj.org", "#00695C"),
+            SiteTile("📚\nGutenberg", "https://www.gutenberg.org", "#4E342E"),
+            SiteTile("🌍\nRadio Garden", "https://radio.garden", "#1B5E20"),
+            SiteTile("✈\nFlightradar24", "https://www.flightradar24.com", "#0277BD"),
+            SiteTile("🔬\nCORE Research", "https://core.ac.uk", "#283593"),
+            SiteTile("🇪🇺\nEuropeana", "https://www.europeana.eu", "#1565C0"),
+            SiteTile("🌎\nSciELO", "https://scielo.org", "#AD1457"),
+            SiteTile("🖼\nWikimedia", "https://commons.wikimedia.org", "#37474F"),
+            SiteTile("📕\nOpenLibrary", "https://openlibrary.org", "#5D4037"),
+            SiteTile("🌐\nWorldCat", "https://www.worldcat.org", "#004D40")
+        )
+    )
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,28 +137,8 @@ class WebHubActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.web_hub_title)
 
-        binding.webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            mediaPlaybackRequiresUserGesture = false
-        }
-        CookieManager.getInstance().apply {
-            setAcceptCookie(true)
-            setAcceptThirdPartyCookies(binding.webView, true)
-        }
-        binding.webView.webChromeClient = WebChromeClient()
-        binding.webView.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) {
-                url?.let { binding.etWebUrl.setText(it) }
-                lastDetectedDownloadUrl = null
-            }
-        }
-        binding.webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
-            lastDetectedDownloadUrl = url
-            lastDetectedMime = mimeType
-            val suggested = URLUtil.guessFileName(url, contentDisposition, mimeType)
-            showDownloadSheet(url, suggested, mimeType, isDirectFile = true)
-        }
+        setupWebView()
+        setupSiteGrid()
 
         binding.btnWebHome.setOnClickListener { showHomeGrid() }
         binding.btnWebGo.setOnClickListener { navigateTo(binding.etWebUrl.text.toString()) }
@@ -100,42 +152,7 @@ class WebHubActivity : AppCompatActivity() {
             } else false
         }
 
-        // Social & Media
-        binding.tileYoutube.setOnClickListener { openSite("https://m.youtube.com") }
-        binding.tileFacebook.setOnClickListener { openSite("https://m.facebook.com") }
-        binding.tileTikTok.setOnClickListener { openSite("https://www.tiktok.com") }
-        binding.tileX.setOnClickListener { openSite("https://x.com") }
-        binding.tileInstagram.setOnClickListener { openSite("https://www.instagram.com") }
-        binding.tileSoundCloud.setOnClickListener { openSite("https://m.soundcloud.com") }
-        binding.tileArchive.setOnClickListener { openSite("https://archive.org/details/audio") }
-        binding.tilePixabay.setOnClickListener { openSite("https://pixabay.com/music/") }
-        binding.tileVimeo.setOnClickListener { openSite("https://vimeo.com") }
-
-        // Viral & World News
-        binding.tileViralNews.setOnClickListener { openSite("https://news.google.com") }
-        binding.tileRedditPopular.setOnClickListener { openSite("https://www.reddit.com/r/popular/") }
-        binding.tileBbcNews.setOnClickListener { openSite("https://www.bbc.com/news") }
-
-        // Educational Sites
-        binding.tileKhan.setOnClickListener { openSite("https://www.khanacademy.org") }
-        binding.tileCoursera.setOnClickListener { openSite("https://www.coursera.org") }
-        binding.tileMitOcw.setOnClickListener { openSite("https://ocw.mit.edu") }
-        binding.tileTed.setOnClickListener { openSite("https://www.ted.com") }
-        binding.tileWiki.setOnClickListener { openSite("https://en.wikipedia.org") }
-        binding.tileScholar.setOnClickListener { openSite("https://scholar.google.com") }
-
-        // Search & 18+ Bookmarks
-        binding.tileGoogle.setOnClickListener { openSite("https://www.google.com") }
-        binding.tileAdult.setOnClickListener { promptAdultGate() }
-
-        binding.btnWebPopup.setOnClickListener {
-            if (Settings.canDrawOverlays(this)) {
-                FloatingOverlayController.show(this, RecordingMode.INTERNAL_ONLY, false)
-                Toast.makeText(this, "Floating recorder active", Toast.LENGTH_SHORT).show()
-            } else {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-            }
-        }
+        binding.btnWebPopup.setOnClickListener { launchFloatingCapture() }
         binding.btnWebAudioLib.setOnClickListener {
             startActivity(Intent(this, AudioLibraryActivity::class.java))
         }
@@ -146,14 +163,9 @@ class WebHubActivity : AppCompatActivity() {
                 putExtra(Intent.EXTRA_TEXT, url)
             }, getString(R.string.action_share)))
         }
-
         binding.btnWebChromeLogin.setOnClickListener {
             val url = binding.webView.url ?: "https://accounts.google.com"
-            runCatching {
-                CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(url))
-            }.onFailure {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            }
+            openInChromeCustomTab(url)
         }
 
         val openDownload = { scanPageMediaAndOpenSheet() }
@@ -171,6 +183,80 @@ class WebHubActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupWebView() {
+        binding.webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            userAgentString = CHROME_MOBILE_UA
+        }
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(binding.webView, true)
+        }
+        binding.webView.webChromeClient = WebChromeClient()
+        binding.webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url?.toString() ?: return false
+                val scheme = request.url?.scheme?.lowercase() ?: ""
+                // Block external app redirects ("Use the App" / Play Store / intent://)
+                if (scheme != "http" && scheme != "https") {
+                    return true
+                }
+                // Redirect Google sign-in to Chrome Custom Tabs where device Google accounts live
+                if (url.startsWith("https://accounts.google.com")) {
+                    openInChromeCustomTab(url)
+                    return true
+                }
+                return false
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                url?.let { binding.etWebUrl.setText(it) }
+                lastDetectedDownloadUrl = null
+            }
+        }
+        binding.webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+            lastDetectedDownloadUrl = url
+            lastDetectedMime = mimeType
+            val suggested = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            showDownloadSheet(url, suggested, mimeType, isDirectFile = true)
+        }
+    }
+
+    private fun setupSiteGrid() {
+        siteAdapter = SiteGridAdapter { tile ->
+            if (tile.isAdultGate) {
+                promptAdultGate()
+            } else {
+                openSite(tile.url)
+            }
+        }
+        binding.rvWebSites.layoutManager = GridLayoutManager(this, 3)
+        binding.rvWebSites.adapter = siteAdapter
+
+        categories.forEach { (title, _) ->
+            binding.webCategoryTabs.addTab(binding.webCategoryTabs.newTab().setText(title))
+        }
+        binding.webCategoryTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                siteAdapter.submitList(categories[tab.position].second)
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab) {}
+            override fun onTabReselected(tab: TabLayout.Tab) {}
+        })
+        siteAdapter.submitList(categories[0].second)
+    }
+
+    private fun openInChromeCustomTab(url: String) {
+        runCatching {
+            CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(url))
+        }.onFailure {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -212,12 +298,8 @@ class WebHubActivity : AppCompatActivity() {
         val items = list.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("18+ Bookmarks (${list.size})")
-            .setItems(items) { _, which ->
-                navigateTo(items[which])
-            }
-            .setPositiveButton("+ Add Site") { _, _ ->
-                promptAddAdultBookmark()
-            }
+            .setItems(items) { _, which -> navigateTo(items[which]) }
+            .setPositiveButton("+ Add Site") { _, _ -> promptAddAdultBookmark() }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
@@ -310,7 +392,7 @@ class WebHubActivity : AppCompatActivity() {
             tvStatus.text = "Direct media link detected and ready to download."
             btnDirect.text = "DOWNLOAD"
         } else {
-            tvStatus.text = "This site uses a protected/encrypted stream (e.g. YouTube/TikTok). Tap below to capture internal audio with Floating Recorder."
+            tvStatus.text = "Protected/encrypted stream detected (e.g. YouTube/TikTok). Tap below to capture internal audio with Floating Recorder."
             btnDirect.text = "CAPTURE WITH FLOATING RECORDER"
         }
 
@@ -393,5 +475,46 @@ class WebHubActivity : AppCompatActivity() {
         binding.webContainer.visibility = View.GONE
         binding.webActionBar.visibility = View.GONE
         binding.siteGridContainer.visibility = View.VISIBLE
+    }
+
+    private class SiteGridAdapter(
+        private val onClick: (SiteTile) -> Unit
+    ) : RecyclerView.Adapter<SiteGridAdapter.VH>() {
+
+        private var items: List<SiteTile> = emptyList()
+
+        fun submitList(newItems: List<SiteTile>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val density = parent.context.resources.displayMetrics.density
+            val tv = TextView(parent.context).apply {
+                layoutParams = RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    (86 * density).toInt()
+                ).apply {
+                    val m = (4 * density).toInt()
+                    setMargins(m, m, m, m)
+                }
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
+            return VH(tv)
+        }
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = items[position]
+            holder.tv.text = item.label
+            holder.tv.setBackgroundColor(Color.parseColor(item.colorHex))
+            holder.tv.setOnClickListener { onClick(item) }
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        class VH(val tv: TextView) : RecyclerView.ViewHolder(tv)
     }
 }
