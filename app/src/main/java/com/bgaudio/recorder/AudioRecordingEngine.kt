@@ -11,7 +11,6 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.media.MediaRecorder
-import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
 import android.media.projection.MediaProjection
 import java.nio.ByteBuffer
@@ -53,7 +52,6 @@ class AudioRecordingEngine(
     private var micRecord: AudioRecord? = null
     private var internalRecord: AudioRecord? = null
     private var noiseSuppressor: NoiseSuppressor? = null
-    private var echoCanceler: AcousticEchoCanceler? = null
 
     private val pcmByteBuffer = ByteBuffer.allocate(CHUNK_SHORTS * 2).order(ByteOrder.LITTLE_ENDIAN)
 
@@ -98,7 +96,7 @@ class AudioRecordingEngine(
     @SuppressLint("MissingPermission")
     private fun createMicRecord(minBufferBytes: Int): AudioRecord {
         val record = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.MIC,
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
@@ -112,11 +110,6 @@ class AudioRecordingEngine(
         if (NoiseSuppressor.isAvailable()) {
             noiseSuppressor = runCatching {
                 NoiseSuppressor.create(sessionId)?.apply { enabled = true }
-            }.getOrNull()
-        }
-        if (AcousticEchoCanceler.isAvailable()) {
-            echoCanceler = runCatching {
-                AcousticEchoCanceler.create(sessionId)?.apply { enabled = true }
             }.getOrNull()
         }
         return record
@@ -244,11 +237,9 @@ class AudioRecordingEngine(
             runCatching { micThread?.join(500) }
             runCatching { internalThread?.join(500) }
             runCatching { noiseSuppressor?.release() }
-            runCatching { echoCanceler?.release() }
             runCatching { micRecord?.release() }
             runCatching { internalRecord?.release() }
             noiseSuppressor = null
-            echoCanceler = null
             micRecord = null
             internalRecord = null
 
