@@ -2,7 +2,9 @@ package com.bgaudio.recorder
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.View
 import android.widget.EditText
@@ -10,6 +12,8 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -38,6 +42,15 @@ class PlayerActivity : AppCompatActivity() {
     private val speeds = floatArrayOf(1.0f, 1.25f, 1.5f, 2.0f)
     private var speedIndex = 0
     private var isUserSeeking = false
+
+    private val deleteLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
+            finish()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -185,6 +198,7 @@ class PlayerActivity : AppCompatActivity() {
 
         binding.btnPlayerEq.setOnClickListener { showEqualizerDialog() }
         binding.btnPlayerSleep.setOnClickListener { showSleepTimerDialog() }
+        binding.btnPlayerDelete.setOnClickListener { deleteCurrentTrack() }
 
         binding.seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -202,6 +216,31 @@ class PlayerActivity : AppCompatActivity() {
                 AudioPlaybackService.seekTo((seekBar?.progress ?: 0).toLong())
             }
         })
+    }
+
+    private fun deleteCurrentTrack() {
+        val uriStr = AudioPlaybackService.state.value.currentUri
+        if (uriStr.isEmpty()) return
+        val uri = Uri.parse(uriStr)
+        if (AudioPlaybackService.state.value.isPlaying) {
+            AudioPlaybackService.togglePlayPause()
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val pending = MediaStore.createDeleteRequest(contentResolver, listOf(uri))
+            deleteLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+        } else {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.delete_title)
+                .setMessage(getString(R.string.delete_confirm, AudioPlaybackService.state.value.currentTitle))
+                .setPositiveButton(R.string.delete) { _, _ ->
+                    if (MediaStoreAudioHelper.deleteRecording(applicationContext, uri)) {
+                        Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
+                        finish()
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
     }
 
     private fun showEqualizerDialog() {

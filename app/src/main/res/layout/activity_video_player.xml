@@ -44,9 +44,23 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/btnVideoToAudio"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:background="#AA6A1B9A"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="🎵 To Audio"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/btnVideoSpeed"
             android:layout_width="wrap_content"
             android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
             android:background="#44FFFFFF"
             android:gravity="center"
             android:paddingHorizontal="10dp"
@@ -54,6 +68,16 @@
             android:textColor="#FFFFFF"
             android:textSize="12sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnVideoDelete"
+            android:layout_width="34dp"
+            android:layout_height="32dp"
+            android:background="#AAB71C1C"
+            android:gravity="center"
+            android:text="🗑"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp" />
     </LinearLayout>
 
 </FrameLayout>

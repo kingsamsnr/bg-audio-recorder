@@ -59,6 +59,7 @@ class AudioLibraryActivity : AppCompatActivity() {
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
+            trackAdapter.clearSelection()
             Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
             loadAllAudio()
         }
@@ -88,8 +89,33 @@ class AudioLibraryActivity : AppCompatActivity() {
 
         setupAdapters()
         setupTabsAndSearch()
+        setupSelectionBar()
         setupMiniPlayer()
         checkPermissionAndLoad()
+    }
+
+    private fun setupSelectionBar() {
+        binding.btnSelAll.setOnClickListener { trackAdapter.selectAll() }
+        binding.btnSelCancel.setOnClickListener { trackAdapter.clearSelection() }
+        binding.btnSelFav.setOnClickListener {
+            val selected = trackAdapter.getSelectedItems()
+            selected.forEach { item ->
+                if (!AudioLibraryStore.isFavorite(this, item.uri.toString())) {
+                    AudioLibraryStore.toggleFavorite(this, item.uri.toString())
+                }
+            }
+            Toast.makeText(this, "Added ${selected.size} to Favorites", Toast.LENGTH_SHORT).show()
+            trackAdapter.clearSelection()
+            renderCurrentView()
+        }
+        binding.btnSelPlaylist.setOnClickListener {
+            val selected = trackAdapter.getSelectedItems()
+            if (selected.isNotEmpty()) promptAddMultipleToPlaylist(selected)
+        }
+        binding.btnSelDelete.setOnClickListener {
+            val selected = trackAdapter.getSelectedItems()
+            if (selected.isNotEmpty()) requestDeleteItems(selected)
+        }
     }
 
     private fun setupMiniPlayer() {
@@ -144,7 +170,11 @@ class AudioLibraryActivity : AppCompatActivity() {
                 renderCurrentView()
             },
             onShare = { item -> shareItem(item) },
-            onDelete = { item -> requestDeleteItem(item) }
+            onDelete = { item -> requestDeleteItems(listOf(item)) },
+            onSelectionChanged = { count ->
+                binding.selectionActionBar.visibility = if (count > 0) View.VISIBLE else View.GONE
+                binding.tvSelectionCount.text = "$count selected"
+            }
         )
 
         playlistsAdapter = PlaylistsAdapter(
@@ -367,20 +397,51 @@ class AudioLibraryActivity : AppCompatActivity() {
         startActivity(Intent.createChooser(shareIntent, getString(R.string.action_share)))
     }
 
-    private fun requestDeleteItem(item: RecordingItem) {
+    private fun promptAddMultipleToPlaylist(items: List<RecordingItem>) {
+        val playlists = AudioLibraryStore.getPlaylists(this).keys.toList()
+        if (playlists.isEmpty()) {
+            promptCreatePlaylist { createdName ->
+                items.forEach { AudioLibraryStore.addToPlaylist(this, createdName, it.uri.toString()) }
+                Toast.makeText(this, "Added ${items.size} to $createdName", Toast.LENGTH_SHORT).show()
+                trackAdapter.clearSelection()
+            }
+            return
+        }
+        val options = playlists.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.add_to_playlist)
+            .setItems(options) { _, which ->
+                val chosen = options[which]
+                items.forEach { AudioLibraryStore.addToPlaylist(this, chosen, it.uri.toString()) }
+                Toast.makeText(this, "Added ${items.size} to $chosen", Toast.LENGTH_SHORT).show()
+                trackAdapter.clearSelection()
+            }
+            .setNeutralButton(R.string.new_playlist) { _, _ ->
+                promptCreatePlaylist { createdName ->
+                    items.forEach { AudioLibraryStore.addToPlaylist(this, createdName, it.uri.toString()) }
+                    Toast.makeText(this, "Added ${items.size} to $createdName", Toast.LENGTH_SHORT).show()
+                    trackAdapter.clearSelection()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun requestDeleteItems(items: List<RecordingItem>) {
+        val uris = items.map { it.uri }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val pendingIntent = MediaStore.createDeleteRequest(contentResolver, listOf(item.uri))
+            val pendingIntent = MediaStore.createDeleteRequest(contentResolver, uris)
             deleteLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
         } else {
             AlertDialog.Builder(this)
-                .setTitle(R.string.delete_title)
-                .setMessage(getString(R.string.delete_confirm, item.displayName))
+                .setTitle("Delete ${items.size} file(s)?")
                 .setPositiveButton(R.string.delete) { _, _ ->
                     lifecycleScope.launch {
-                        val ok = withContext(Dispatchers.IO) {
-                            MediaStoreAudioHelper.deleteRecording(applicationContext, item.uri)
+                        withContext(Dispatchers.IO) {
+                            uris.forEach { MediaStoreAudioHelper.deleteRecording(applicationContext, it) }
                         }
-                        if (ok) loadAllAudio()
+                        trackAdapter.clearSelection()
+                        loadAllAudio()
                     }
                 }
                 .setNegativeButton(R.string.cancel, null)

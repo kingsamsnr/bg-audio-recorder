@@ -17,14 +17,50 @@ class LibraryTrackAdapter(
     private val onRemoveFromPlaylist: (RecordingItem) -> Unit,
     private val onShare: (RecordingItem) -> Unit,
     private val onExtractAudio: ((RecordingItem) -> Unit)? = null,
-    private val onDelete: ((RecordingItem) -> Unit)? = null
+    private val onDelete: ((RecordingItem) -> Unit)? = null,
+    private val onSelectionChanged: ((Int) -> Unit)? = null
 ) : RecyclerView.Adapter<LibraryTrackAdapter.ViewHolder>() {
 
     private var items: List<RecordingItem> = emptyList()
+    private val selectedUris = linkedSetOf<String>()
+    var isSelectionMode: Boolean = false
+        private set
 
     fun submitList(newItems: List<RecordingItem>) {
         items = newItems
         notifyDataSetChanged()
+    }
+
+    fun getSelectedItems(): List<RecordingItem> {
+        return items.filter { selectedUris.contains(it.uri.toString()) }
+    }
+
+    fun selectAll() {
+        isSelectionMode = true
+        items.forEach { selectedUris.add(it.uri.toString()) }
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(selectedUris.size)
+    }
+
+    fun clearSelection() {
+        isSelectionMode = false
+        selectedUris.clear()
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(0)
+    }
+
+    private fun toggleSelection(item: RecordingItem) {
+        val key = item.uri.toString()
+        if (selectedUris.contains(key)) {
+            selectedUris.remove(key)
+        } else {
+            selectedUris.add(key)
+        }
+        if (selectedUris.isEmpty()) {
+            isSelectionMode = false
+        }
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(selectedUris.size)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -48,9 +84,17 @@ class LibraryTrackAdapter(
         fun bind(item: RecordingItem, position: Int) {
             binding.tvTrackName.text = item.displayName
             binding.tvTrackMeta.text = "${formatDuration(item.durationMs)} • ${formatSize(item.sizeBytes)}"
-            binding.tvTrackBadge.text = if (item.isVideo) "🎬" else "🎵"
+
+            val isSelected = selectedUris.contains(item.uri.toString())
+            binding.root.setBackgroundColor(
+                if (isSelected) Color.parseColor("#44FF4081") else Color.TRANSPARENT
+            )
+
+            binding.tvTrackBadge.text = if (isSelected) "✓" else if (item.isVideo) "🎬" else "🎵"
             binding.tvTrackBadge.setBackgroundColor(
-                Color.parseColor(if (item.isVideo) "#B71C1C" else "#311B92")
+                Color.parseColor(
+                    if (isSelected) "#FF4081" else if (item.isVideo) "#B71C1C" else "#311B92"
+                )
             )
 
             val fav = isFavoriteCheck(item)
@@ -59,7 +103,22 @@ class LibraryTrackAdapter(
                 if (fav) Color.parseColor("#FF4081") else Color.parseColor("#9999BB")
             )
 
-            binding.root.setOnClickListener { onPlay(items, position) }
+            binding.root.setOnClickListener {
+                if (isSelectionMode) {
+                    toggleSelection(item)
+                } else {
+                    onPlay(items, position)
+                }
+            }
+
+            binding.root.setOnLongClickListener {
+                if (!isSelectionMode) {
+                    isSelectionMode = true
+                }
+                toggleSelection(item)
+                true
+            }
+
             binding.btnTrackFavorite.setOnClickListener {
                 onToggleFavorite(item)
                 notifyItemChanged(bindingAdapterPosition)

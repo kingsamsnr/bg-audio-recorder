@@ -52,6 +52,7 @@ class VideoLibraryActivity : AppCompatActivity() {
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
+            trackAdapter.clearSelection()
             Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
             loadVideos()
         }
@@ -80,7 +81,28 @@ class VideoLibraryActivity : AppCompatActivity() {
 
         setupAdapters()
         setupTabsAndSearch()
+        setupSelectionBar()
         checkPermissionAndLoad()
+    }
+
+    private fun setupSelectionBar() {
+        binding.btnVideoSelAll.setOnClickListener { trackAdapter.selectAll() }
+        binding.btnVideoSelCancel.setOnClickListener { trackAdapter.clearSelection() }
+        binding.btnVideoSelFav.setOnClickListener {
+            val selected = trackAdapter.getSelectedItems()
+            selected.forEach { item ->
+                if (!AudioLibraryStore.isFavorite(this, item.uri.toString())) {
+                    AudioLibraryStore.toggleFavorite(this, item.uri.toString())
+                }
+            }
+            Toast.makeText(this, "Added ${selected.size} to Favorites", Toast.LENGTH_SHORT).show()
+            trackAdapter.clearSelection()
+            renderCurrentView()
+        }
+        binding.btnVideoSelDelete.setOnClickListener {
+            val selected = trackAdapter.getSelectedItems()
+            if (selected.isNotEmpty()) requestDeleteVideos(selected)
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -114,7 +136,11 @@ class VideoLibraryActivity : AppCompatActivity() {
                 }, getString(R.string.action_share)))
             },
             onExtractAudio = { item -> extractAudioFromVideo(item) },
-            onDelete = { item -> requestDeleteVideo(item) }
+            onDelete = { item -> requestDeleteVideos(listOf(item)) },
+            onSelectionChanged = { count ->
+                binding.videoSelectionBar.visibility = if (count > 0) View.VISIBLE else View.GONE
+                binding.tvVideoSelCount.text = "$count selected"
+            }
         )
 
         foldersAdapter = FoldersAdapter { folder ->
@@ -238,20 +264,21 @@ class VideoLibraryActivity : AppCompatActivity() {
         }
     }
 
-    private fun requestDeleteVideo(item: RecordingItem) {
+    private fun requestDeleteVideos(items: List<RecordingItem>) {
+        val uris = items.map { it.uri }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val pendingIntent = MediaStore.createDeleteRequest(contentResolver, listOf(item.uri))
+            val pendingIntent = MediaStore.createDeleteRequest(contentResolver, uris)
             deleteLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
         } else {
             AlertDialog.Builder(this)
-                .setTitle(R.string.delete_title)
-                .setMessage(getString(R.string.delete_confirm, item.displayName))
+                .setTitle("Delete ${items.size} video(s)?")
                 .setPositiveButton(R.string.delete) { _, _ ->
                     lifecycleScope.launch {
-                        val ok = withContext(Dispatchers.IO) {
-                            MediaStoreAudioHelper.deleteRecording(applicationContext, item.uri)
+                        withContext(Dispatchers.IO) {
+                            uris.forEach { MediaStoreAudioHelper.deleteRecording(applicationContext, it) }
                         }
-                        if (ok) loadVideos()
+                        trackAdapter.clearSelection()
+                        loadVideos()
                     }
                 }
                 .setNegativeButton(R.string.cancel, null)

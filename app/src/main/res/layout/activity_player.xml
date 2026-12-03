@@ -233,9 +233,20 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
             android:backgroundTint="#4A148C"
             android:text="⏲ Sleep: Off"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPlayerDelete"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="#B71C1C"
+            android:text="🗑 Delete"
             android:textColor="#FFFFFF"
             android:textSize="12sp" />
     </LinearLayout>
