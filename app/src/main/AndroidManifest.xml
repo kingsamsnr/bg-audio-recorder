@@ -87,6 +87,11 @@
             android:exported="false"
             android:label="@string/cleaner_title" />
 
+        <activity
+            android:name=".FunActivity"
+            android:exported="false"
+            android:label="@string/fun_title" />
+
         <service
             android:name=".AudioPlaybackService"
             android:exported="true"

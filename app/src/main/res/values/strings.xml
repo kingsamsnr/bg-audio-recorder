@@ -87,4 +87,5 @@
     <string name="sleep_timer_title">Sleep Timer</string>
     <string name="extract_audio">Extract Audio (.m4a)</string>
     <string name="cleaner_title">Storage Cleaner</string>
+    <string name="fun_title">Fun Zone</string>
 </resources>

@@ -43,6 +43,9 @@ class MainActivity : AppCompatActivity() {
         binding.btnStorageCleaner.setOnClickListener {
             startActivity(Intent(this, StorageCleanerActivity::class.java))
         }
+        binding.btnFunZone.setOnClickListener {
+            startActivity(Intent(this, FunActivity::class.java))
+        }
 
         binding.navAudio.setOnClickListener { openAudio() }
         binding.navVideo.setOnClickListener { openVideo() }
