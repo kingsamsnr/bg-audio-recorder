@@ -2,6 +2,7 @@ package com.bgaudio.recorder
 
 import android.os.Bundle
 import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -42,7 +43,7 @@ class FunActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-        val basePadding = (12 * resources.displayMetrics.density).toInt()
+        val basePadding = (14 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(binding.funRoot) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(
@@ -57,30 +58,56 @@ class FunActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.fun_title)
 
-        binding.btnGameNaija.setOnClickListener { showMode(0) }
-        binding.btnGameJumper.setOnClickListener { showMode(1) }
-        binding.btnGameQuiz.setOnClickListener { showMode(2) }
+        binding.cardNaijaDriver.setOnClickListener { openGame(0) }
+        binding.cardBrickBreaker.setOnClickListener { openGame(1) }
+        binding.cardSnake.setOnClickListener { openGame(2) }
+        binding.cardQuiz.setOnClickListener { openGame(3) }
+        binding.btnBackToGames.setOnClickListener { showMenu() }
 
         val optButtons = listOf(binding.btnOpt0, binding.btnOpt1, binding.btnOpt2, binding.btnOpt3)
         optButtons.forEachIndexed { idx, btn ->
             btn.setOnClickListener { answerQuiz(idx) }
         }
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.activeGameContainer.visibility == View.VISIBLE) {
+                    showMenu()
+                } else {
+                    finish()
+                }
+            }
+        })
+
         loadQuestion()
-        showMode(0)
+        showMenu()
     }
 
     override fun onSupportNavigateUp(): Boolean {
-        finish()
+        if (binding.activeGameContainer.visibility == View.VISIBLE) {
+            showMenu()
+        } else {
+            finish()
+        }
         return true
     }
 
-    private fun showMode(mode: Int) {
+    private fun showMenu() {
+        binding.funMenuContainer.visibility = View.VISIBLE
+        binding.activeGameContainer.visibility = View.GONE
+        binding.naijaDriverView.visibility = View.GONE
+        binding.brickBreakerView.visibility = View.GONE
+        binding.snakeGameView.visibility = View.GONE
+        binding.quizContainer.visibility = View.GONE
+    }
+
+    private fun openGame(mode: Int) {
+        binding.funMenuContainer.visibility = View.GONE
+        binding.activeGameContainer.visibility = View.VISIBLE
         binding.naijaDriverView.visibility = if (mode == 0) View.VISIBLE else View.GONE
-        binding.superJumperView.visibility = if (mode == 1) View.VISIBLE else View.GONE
-        binding.quizContainer.visibility = if (mode == 2) View.VISIBLE else View.GONE
-        if (mode == 0) binding.naijaDriverView.invalidate()
-        if (mode == 1) binding.superJumperView.invalidate()
+        binding.brickBreakerView.visibility = if (mode == 1) View.VISIBLE else View.GONE
+        binding.snakeGameView.visibility = if (mode == 2) View.VISIBLE else View.GONE
+        binding.quizContainer.visibility = if (mode == 3) View.VISIBLE else View.GONE
     }
 
     private fun loadQuestion() {

@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import kotlin.math.abs
 import kotlin.random.Random
 
 class NaijaDriverView @JvmOverloads constructor(
@@ -17,44 +18,53 @@ class NaijaDriverView @JvmOverloads constructor(
 
     private data class TrafficCar(
         var lane: Int,
+        var x: Float,
         var y: Float,
         var targetLane: Int,
-        var blinkerSide: Int, // -1 = left, 1 = right, 0 = none
+        var blinkerSide: Int,
         var swerved: Boolean,
         var color: Int,
         var isDanfo: Boolean
     )
 
-    private val roadPaint = Paint().apply { color = Color.parseColor("#262833") }
-    private val linePaint = Paint().apply {
-        color = Color.WHITE
-        strokeWidth = 6f
-    }
-    private val playerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E53935") }
+    private data class RoadCoin(var lane: Int, var y: Float, var collected: Boolean = false)
+
+    private val grassPaint = Paint().apply { color = Color.parseColor("#1B5E20") }
+    private val curbPaint = Paint().apply { color = Color.parseColor("#CFD8DC") }
+    private val roadPaint = Paint().apply { color = Color.parseColor("#1E202B") }
+    private val linePaint = Paint().apply { color = Color.parseColor("#90A4AE"); strokeWidth = 6f }
+    private val wheelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#111111") }
     private val carPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val blinkerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFA000") }
+    private val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#111111") }
     private val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#80D8FF") }
+    private val headlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFF59D") }
+    private val tailLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF1744") }
+    private val blinkerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF9100") }
+    private val coinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFD600") }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 42f
+        textSize = 40f
         isFakeBoldText = true
     }
-    private val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#FFD54F")
-        textSize = 30f
+        textSize = 28f
         isFakeBoldText = true
     }
 
     private var playerLane = 1
+    private var playerX = -1f
     private val traffic = mutableListOf<TrafficCar>()
+    private val coins = mutableListOf<RoadCoin>()
     private var score = 0
     private var bestScore = 0
+    private var started = false
     private var gameOver = false
-    private var speed = 10f
+    private var speed = 11f
     private var dashOffset = 0f
     private var frameCount = 0
-    private var spawnCooldown = 0
-    private val carRect = RectF()
+    private var spawnCooldown = 25
+    private val tmpRect = RectF()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -62,130 +72,180 @@ class NaijaDriverView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val laneW = w / 3f
-        val carW = laneW * 0.52f
-        val carH = carW * 1.65f
+        val shoulder = w * 0.08f
+        val roadW = w - shoulder * 2f
+        val laneW = roadW / 3f
+        val carW = laneW * 0.54f
+        val carH = carW * 1.68f
 
-        // Road & dashed lanes
-        canvas.drawRect(0f, 0f, w, h, roadPaint)
-        dashOffset = (dashOffset + speed) % 80f
-        var yDash = -80f + dashOffset
+        // Grass, curbs, road
+        canvas.drawRect(0f, 0f, w, h, grassPaint)
+        canvas.drawRect(shoulder - 10f, 0f, w - shoulder + 10f, h, curbPaint)
+        canvas.drawRect(shoulder, 0f, w - shoulder, h, roadPaint)
+
+        if (started && !gameOver) {
+            dashOffset = (dashOffset + speed) % 88f
+        }
+        var yDash = -88f + dashOffset
         while (yDash < h) {
-            canvas.drawLine(laneW, yDash, laneW, yDash + 42f, linePaint)
-            canvas.drawLine(laneW * 2f, yDash, laneW * 2f, yDash + 42f, linePaint)
-            yDash += 80f
+            canvas.drawLine(shoulder + laneW, yDash, shoulder + laneW, yDash + 44f, linePaint)
+            canvas.drawLine(shoulder + laneW * 2f, yDash, shoulder + laneW * 2f, yDash + 44f, linePaint)
+            yDash += 88f
         }
 
-        if (!gameOver) {
+        val targetPlayerX = shoulder + playerLane * laneW + (laneW - carW) / 2f
+        if (playerX < 0f) playerX = targetPlayerX
+        playerX += (targetPlayerX - playerX) * 0.28f
+
+        val playerTop = h - carH - 44f
+        val playerRect = RectF(playerX, playerTop, playerX + carW, playerTop + carH)
+
+        if (started && !gameOver) {
             frameCount++
-            speed = (10f + score * 0.18f).coerceAtMost(26f)
+            speed = (11f + score * 0.14f).coerceAtMost(27f)
             if (spawnCooldown <= 0) {
-                spawnTraffic()
-                spawnCooldown = (42 - (score / 4)).coerceAtLeast(22)
+                spawnTraffic(shoulder, laneW, carW)
+                spawnCooldown = (44 - (score / 5)).coerceAtLeast(22)
             } else {
                 spawnCooldown--
             }
         }
 
-        val playerLeft = playerLane * laneW + (laneW - carW) / 2f
-        val playerTop = h - carH - 48f
-        val playerRect = RectF(playerLeft, playerTop, playerLeft + carW, playerTop + carH)
+        // Coins
+        val coinIter = coins.iterator()
+        while (coinIter.hasNext()) {
+            val c = coinIter.next()
+            if (started && !gameOver) c.y += speed
+            val cx = shoulder + c.lane * laneW + laneW / 2f
+            if (!c.collected) {
+                canvas.drawCircle(cx, c.y, 18f, coinPaint)
+                if (started && !gameOver && playerRect.intersects(cx - 18f, c.y - 18f, cx + 18f, c.y + 18f)) {
+                    c.collected = true
+                    score += 5
+                }
+            }
+            if (c.y > h + 30f) coinIter.remove()
+        }
 
-        // Update & draw traffic
+        // Traffic
         val iter = traffic.iterator()
         while (iter.hasNext()) {
             val car = iter.next()
-            if (!gameOver) {
+            if (started && !gameOver) {
                 car.y += speed
-                // Unpredictable Naija Driver swerve: indicates one way, turns the opposite!
-                if (!car.swerved && car.y > h * 0.28f && car.blinkerSide != 0) {
+                if (!car.swerved && car.y > h * 0.26f && car.blinkerSide != 0) {
                     car.swerved = true
                     car.lane = car.targetLane.coerceIn(0, 2)
                 }
+                val targetCarX = shoulder + car.lane * laneW + (laneW - carW) / 2f
+                car.x += (targetCarX - car.x) * 0.18f
             }
 
-            val cx = car.lane * laneW + (laneW - carW) / 2f
-            carRect.set(cx, car.y, cx + carW, car.y + carH)
-            carPaint.color = car.color
-            canvas.drawRoundRect(carRect, 18f, 18f, carPaint)
-            canvas.drawRoundRect(
-                cx + carW * 0.15f,
-                car.y + carH * 0.65f,
-                cx + carW * 0.85f,
-                car.y + carH * 0.85f,
-                8f,
-                8f,
-                glassPaint
-            )
+            tmpRect.set(car.x, car.y, car.x + carW, car.y + carH)
+            drawCar(canvas, tmpRect, car.color, isPlayer = false, isDanfo = car.isDanfo, blinker = car.blinkerSide)
 
-            // Blinking indicator
-            if (car.blinkerSide != 0 && (frameCount / 6) % 2 == 0) {
-                val bx = if (car.blinkerSide < 0) cx + 10f else cx + carW - 10f
-                canvas.drawCircle(bx, car.y + carH - 12f, 9f, blinkerPaint)
-            }
-
-            if (!gameOver && RectF.intersects(playerRect, carRect)) {
+            if (started && !gameOver && RectF.intersects(playerRect, tmpRect)) {
                 gameOver = true
                 if (score > bestScore) bestScore = score
             }
             if (car.y > h + 40f) {
                 iter.remove()
-                if (!gameOver) score++
+                if (started && !gameOver) score++
             }
         }
 
-        // Draw player car
-        canvas.drawRoundRect(playerRect, 18f, 18f, playerPaint)
-        canvas.drawRoundRect(
-            playerLeft + carW * 0.15f,
-            playerTop + carH * 0.18f,
-            playerLeft + carW * 0.85f,
-            playerTop + carH * 0.38f,
-            8f,
-            8f,
-            glassPaint
-        )
+        // Player car
+        drawCar(canvas, playerRect, Color.parseColor("#E53935"), isPlayer = true, isDanfo = false, blinker = 0)
 
         // HUD
-        canvas.drawText("Score: $score   Best: $bestScore", 28f, 56f, textPaint)
-        canvas.drawText("Watch the fake indicators!", 28f, 98f, subTextPaint)
+        canvas.drawText("Score: $score   Best: $bestScore", shoulder + 16f, 52f, textPaint)
+        canvas.drawText("Fake indicators = Naija style!", shoulder + 16f, 90f, subPaint)
 
-        if (gameOver) {
-            val msgPaint = Paint(textPaint).apply {
-                textAlign = Paint.Align.CENTER
-                textSize = 52f
-            }
-            canvas.drawColor(Color.parseColor("#88000000"))
-            canvas.drawText("CRASHED!", w / 2f, h / 2f - 30f, msgPaint)
-            msgPaint.textSize = 34f
-            canvas.drawText("Tap anywhere to drive again", w / 2f, h / 2f + 30f, msgPaint)
+        if (!started) {
+            drawOverlay(canvas, w, h, "NAIJA DRIVER", "Tap LEFT or RIGHT to dodge Danfo!")
+        } else if (gameOver) {
+            drawOverlay(canvas, w, h, "CRASHED! Score: $score", "Tap anywhere to drive again")
         } else {
             postInvalidateOnAnimation()
         }
     }
 
-    private fun spawnTraffic() {
+    private fun drawCar(canvas: Canvas, rect: RectF, color: Int, isPlayer: Boolean, isDanfo: Boolean, blinker: Int) {
+        val w = rect.width()
+        val h = rect.height()
+        // Wheels
+        canvas.drawRoundRect(rect.left - 5f, rect.top + h * 0.14f, rect.left + 4f, rect.top + h * 0.32f, 3f, 3f, wheelPaint)
+        canvas.drawRoundRect(rect.right - 4f, rect.top + h * 0.14f, rect.right + 5f, rect.top + h * 0.32f, 3f, 3f, wheelPaint)
+        canvas.drawRoundRect(rect.left - 5f, rect.top + h * 0.68f, rect.left + 4f, rect.top + h * 0.86f, 3f, 3f, wheelPaint)
+        canvas.drawRoundRect(rect.right - 4f, rect.top + h * 0.68f, rect.right + 5f, rect.top + h * 0.86f, 3f, 3f, wheelPaint)
+
+        // Body
+        carPaint.color = color
+        canvas.drawRoundRect(rect, 18f, 18f, carPaint)
+
+        // Danfo black stripes
+        if (isDanfo) {
+            canvas.drawRect(rect.left + 4f, rect.top + h * 0.45f, rect.right - 4f, rect.top + h * 0.52f, stripePaint)
+        }
+
+        // Windshield
+        val glassTop = if (isPlayer) rect.top + h * 0.18f else rect.top + h * 0.62f
+        val glassBot = if (isPlayer) rect.top + h * 0.38f else rect.top + h * 0.82f
+        canvas.drawRoundRect(rect.left + w * 0.15f, glassTop, rect.right - w * 0.15f, glassBot, 8f, 8f, glassPaint)
+
+        // Lights
+        if (isPlayer) {
+            canvas.drawCircle(rect.left + w * 0.22f, rect.top + 8f, 6f, headlightPaint)
+            canvas.drawCircle(rect.right - w * 0.22f, rect.top + 8f, 6f, headlightPaint)
+            canvas.drawCircle(rect.left + w * 0.22f, rect.bottom - 8f, 5f, tailLightPaint)
+            canvas.drawCircle(rect.right - w * 0.22f, rect.bottom - 8f, 5f, tailLightPaint)
+        } else if (blinker != 0 && (frameCount / 6) % 2 == 0) {
+            val bx = if (blinker < 0) rect.left + 10f else rect.right - 10f
+            canvas.drawCircle(bx, rect.bottom - 10f, 9f, blinkerPaint)
+        }
+    }
+
+    private fun drawOverlay(canvas: Canvas, w: Float, h: Float, title: String, subtitle: String) {
+        canvas.drawColor(Color.parseColor("#88000000"))
+        val p = Paint(textPaint).apply { textAlign = Paint.Align.CENTER; textSize = 50f }
+        canvas.drawText(title, w / 2f, h / 2f - 24f, p)
+        p.textSize = 30f
+        p.color = Color.parseColor("#FFD54F")
+        canvas.drawText(subtitle, w / 2f, h / 2f + 30f, p)
+    }
+
+    private fun spawnTraffic(shoulder: Float, laneW: Float, carW: Float) {
         val startLane = Random.nextInt(3)
         val isDanfo = Random.nextBoolean()
-        val fakeOut = Random.nextFloat() < 0.72f
+        val fakeOut = Random.nextFloat() < 0.75f
         var blinker = 0
         var target = startLane
         if (fakeOut) {
-            // Naija twist: indicates left (-1) while turning right (+1), or vice versa!
             val actualDir = if (startLane == 0) 1 else if (startLane == 2) -1 else if (Random.nextBoolean()) 1 else -1
             target = (startLane + actualDir).coerceIn(0, 2)
-            blinker = -actualDir // Opposite blinker!
+            blinker = -actualDir
         }
         val color = if (isDanfo) Color.parseColor("#FBC02D") else Color.parseColor("#29B6F6")
-        traffic.add(TrafficCar(startLane, -180f, target, blinker, false, color, isDanfo))
+        val startX = shoulder + startLane * laneW + (laneW - carW) / 2f
+        traffic.add(TrafficCar(startLane, startX, -180f, target, blinker, false, color, isDanfo))
+
+        if (Random.nextFloat() < 0.5f) {
+            val coinLane = (startLane + 1) % 3
+            coins.add(RoadCoin(coinLane, -180f))
+        }
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.action == MotionEvent.ACTION_DOWN) {
-            if (gameOver) {
+            if (!started) {
+                started = true
+                invalidate()
+            } else if (gameOver) {
                 traffic.clear()
+                coins.clear()
                 score = 0
                 playerLane = 1
+                playerX = -1f
                 gameOver = false
                 invalidate()
             } else {
