@@ -209,6 +209,7 @@ class AudioLibraryActivity : AppCompatActivity() {
                 currentTab = tab.position
                 openedPlaylistName = null
                 openedFolder = null
+                trackAdapter.clearSelection()
                 renderCurrentView()
             }
             override fun onTabUnselected(tab: TabLayout.Tab) {}

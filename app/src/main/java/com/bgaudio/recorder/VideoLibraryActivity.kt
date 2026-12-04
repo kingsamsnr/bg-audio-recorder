@@ -162,6 +162,7 @@ class VideoLibraryActivity : AppCompatActivity() {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 currentTab = tab.position
                 openedFolder = null
+                trackAdapter.clearSelection()
                 renderCurrentView()
             }
             override fun onTabUnselected(tab: TabLayout.Tab) {}

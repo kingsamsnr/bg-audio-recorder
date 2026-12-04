@@ -10,10 +10,13 @@
         android:id="@+id/playerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:keepScreenOn="true"
+        app:resize_mode="fit"
         app:show_buffering="when_playing"
         app:use_controller="true" />
 
     <LinearLayout
+        android:id="@+id/videoTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#66000000"
@@ -50,10 +53,10 @@
             android:layout_marginEnd="6dp"
             android:background="#AA6A1B9A"
             android:gravity="center"
-            android:paddingHorizontal="10dp"
-            android:text="🎵 To Audio"
+            android:paddingHorizontal="8dp"
+            android:text="🎵 Audio"
             android:textColor="#FFFFFF"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
@@ -63,10 +66,22 @@
             android:layout_marginEnd="6dp"
             android:background="#44FFFFFF"
             android:gravity="center"
-            android:paddingHorizontal="10dp"
+            android:paddingHorizontal="8dp"
             android:text="1.0x"
             android:textColor="#FFFFFF"
-            android:textSize="12sp"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnVideoFullscreen"
+            android:layout_width="34dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:background="#44FFFFFF"
+            android:gravity="center"
+            android:text="⛶"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
@@ -79,5 +94,18 @@
             android:textColor="#FFFFFF"
             android:textSize="14sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvGestureHud"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="#BB000000"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="12dp"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
 </FrameLayout>

@@ -1,9 +1,19 @@
 package com.bgaudio.recorder
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,14 +21,17 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.bgaudio.recorder.databinding.ActivityVideoPlayerBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.math.abs
 
 class VideoPlayerActivity : AppCompatActivity() {
 
@@ -33,6 +46,12 @@ class VideoPlayerActivity : AppCompatActivity() {
     private var speedIndex = 0
     private var currentUri: Uri? = null
     private var currentTitle: String = "Video"
+    private var isFullscreen = false
+
+    private lateinit var audioManager: AudioManager
+    private var maxVolume = 15
+    private val hudHandler = Handler(Looper.getMainLooper())
+    private val hideHudRunnable = Runnable { binding.tvGestureHud.visibility = View.GONE }
 
     private val deleteLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -45,13 +64,18 @@ class VideoPlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         binding = ActivityVideoPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)
         supportActionBar?.hide()
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.videoRoot) { view, insets ->
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.videoTopBar) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            val pad = (12 * resources.displayMetrics.density).toInt()
+            view.setPadding(pad + bars.left, pad + bars.top, pad + bars.right, pad)
             insets
         }
 
@@ -72,16 +96,111 @@ class VideoPlayerActivity : AppCompatActivity() {
             exoPlayer?.setPlaybackSpeed(speed)
             binding.btnVideoSpeed.text = String.format(Locale.US, "%.2gx", speed)
         }
+        binding.btnVideoFullscreen.setOnClickListener { toggleFullscreen() }
         binding.btnVideoToAudio.setOnClickListener { convertToAudio() }
         binding.btnVideoDelete.setOnClickListener { deleteVideo() }
 
         val player = ExoPlayer.Builder(this).build().also {
             binding.playerView.player = it
             it.setMediaItem(MediaItem.fromUri(uri))
+            it.addListener(object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    binding.playerView.keepScreenOn = isPlaying
+                    if (isPlaying) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+            })
             it.prepare()
             it.playWhenReady = true
         }
         exoPlayer = player
+
+        setupSwipeGestures()
+    }
+
+    private fun toggleFullscreen() {
+        isFullscreen = !isFullscreen
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        if (isFullscreen) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupSwipeGestures() {
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        var startX = 0f
+        var startY = 0f
+        var draggingVertical = false
+        var startVolume = 0
+        var startBrightness = 0.5f
+
+        binding.playerView.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    startX = event.x
+                    startY = event.y
+                    draggingVertical = false
+                    startVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    val lp = window.attributes
+                    startBrightness = if (lp.screenBrightness >= 0f) lp.screenBrightness else 0.5f
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.x - startX
+                    val dy = startY - event.y // positive = swipe UP
+                    if (!draggingVertical && abs(dy) > touchSlop && abs(dy) > abs(dx)) {
+                        draggingVertical = true
+                    }
+                    if (draggingVertical && v.height > 0) {
+                        val deltaRatio = dy / (v.height * 0.6f)
+                        if (startX < v.width / 2f) {
+                            // Left side -> Screen Brightness
+                            val newBright = (startBrightness + deltaRatio).coerceIn(0.05f, 1.0f)
+                            val lp = window.attributes
+                            lp.screenBrightness = newBright
+                            window.attributes = lp
+                            showHud("☀ Brightness: ${(newBright * 100).toInt()}%")
+                        } else {
+                            // Right side -> Media Volume
+                            val newVol = (startVolume + (deltaRatio * maxVolume)).toInt()
+                                .coerceIn(0, maxVolume)
+                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+                            val pct = (newVol * 100) / maxVolume
+                            showHud("🔊 Volume: $pct%")
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (draggingVertical) {
+                        draggingVertical = false
+                        true
+                    } else {
+                        false
+                    }
+                }
+                else -> false
+            }
+        }
+    }
+
+    private fun showHud(text: String) {
+        binding.tvGestureHud.text = text
+        binding.tvGestureHud.visibility = View.VISIBLE
+        hudHandler.removeCallbacks(hideHudRunnable)
+        hudHandler.postDelayed(hideHudRunnable, 900L)
     }
 
     private fun convertToAudio() {
@@ -128,6 +247,7 @@ class VideoPlayerActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        hudHandler.removeCallbacks(hideHudRunnable)
         exoPlayer?.release()
         exoPlayer = null
         super.onDestroy()
