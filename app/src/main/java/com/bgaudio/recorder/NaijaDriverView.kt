@@ -57,7 +57,7 @@ class NaijaDriverView @JvmOverloads constructor(
     private val traffic = mutableListOf<TrafficCar>()
     private val coins = mutableListOf<RoadCoin>()
     private var score = 0
-    private var bestScore = 0
+    private var bestScore = PlaybackResumeStore.getHighScore(context, "naija")
     private var started = false
     private var gameOver = false
     private var speed = 11f
@@ -146,7 +146,10 @@ class NaijaDriverView @JvmOverloads constructor(
 
             if (started && !gameOver && RectF.intersects(playerRect, tmpRect)) {
                 gameOver = true
-                if (score > bestScore) bestScore = score
+                if (score > bestScore) {
+                    bestScore = score
+                    PlaybackResumeStore.saveHighScore(context, "naija", bestScore)
+                }
             }
             if (car.y > h + 40f) {
                 iter.remove()
@@ -159,7 +162,7 @@ class NaijaDriverView @JvmOverloads constructor(
 
         // HUD
         canvas.drawText("Score: $score   Best: $bestScore", shoulder + 16f, 52f, textPaint)
-        canvas.drawText("Fake indicators = Naija style!", shoulder + 16f, 90f, subPaint)
+        canvas.drawText("Watch indicators & grab coins!", shoulder + 16f, 90f, subPaint)
 
         if (!started) {
             drawOverlay(canvas, w, h, "NAIJA DRIVER", "Tap LEFT or RIGHT to dodge Danfo!")
@@ -217,13 +220,13 @@ class NaijaDriverView @JvmOverloads constructor(
     private fun spawnTraffic(shoulder: Float, laneW: Float, carW: Float) {
         val startLane = Random.nextInt(3)
         val isDanfo = Random.nextBoolean()
-        val fakeOut = Random.nextFloat() < 0.75f
+        val willChangeLane = Random.nextFloat() < 0.55f
         var blinker = 0
         var target = startLane
-        if (fakeOut) {
+        if (willChangeLane) {
             val actualDir = if (startLane == 0) 1 else if (startLane == 2) -1 else if (Random.nextBoolean()) 1 else -1
             target = (startLane + actualDir).coerceIn(0, 2)
-            blinker = -actualDir
+            blinker = actualDir // Honest indicator matching turn direction!
         }
         val color = if (isDanfo) Color.parseColor("#FBC02D") else Color.parseColor("#29B6F6")
         val startX = shoulder + startLane * laneW + (laneW - carW) / 2f

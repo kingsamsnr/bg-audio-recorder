@@ -7,6 +7,7 @@ import android.media.audiofx.Equalizer
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -59,7 +60,7 @@ class AudioPlaybackService : MediaSessionService() {
                     putStringArrayListExtra(EXTRA_NAMES, ArrayList(names))
                     putExtra(EXTRA_INDEX, startIndex)
                 }
-                context.startService(intent)
+                ContextCompat.startForegroundService(context, intent)
             }
         }
 
@@ -158,6 +159,7 @@ class AudioPlaybackService : MediaSessionService() {
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(audioAttrs, true)
             .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
         player.addListener(object : Player.Listener {
@@ -214,7 +216,8 @@ class AudioPlaybackService : MediaSessionService() {
                 .build()
         }
         val safeIdx = startIndex.coerceIn(0, items.lastIndex)
-        player.setMediaItems(items, safeIdx, 0L)
+        val resumePos = PlaybackResumeStore.getPosition(applicationContext, uris[safeIdx])
+        player.setMediaItems(items, safeIdx, resumePos)
         player.prepare()
         player.play()
         AudioLibraryStore.addRecent(applicationContext, uris[safeIdx])
@@ -277,11 +280,17 @@ class AudioPlaybackService : MediaSessionService() {
             }
         }
 
+        val currentUri = currentItem?.mediaId ?: _state.value.currentUri
+        val posMs = p.currentPosition.coerceAtLeast(0L)
+        if (currentUri.isNotEmpty() && posMs > 3000L) {
+            PlaybackResumeStore.savePosition(applicationContext, currentUri, posMs)
+        }
+
         _state.value = _state.value.copy(
             isPlaying = p.isPlaying,
             currentTitle = title,
-            currentUri = currentItem?.mediaId ?: _state.value.currentUri,
-            positionMs = p.currentPosition.coerceAtLeast(0L),
+            currentUri = currentUri,
+            positionMs = posMs,
             durationMs = p.duration.coerceAtLeast(0L),
             queueIndex = idx,
             queueSize = p.mediaItemCount,

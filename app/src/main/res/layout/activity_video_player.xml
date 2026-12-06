@@ -73,6 +73,18 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/btnVideoPip"
+            android:layout_width="34dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:background="#44FFFFFF"
+            android:gravity="center"
+            android:text="⧉"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/btnVideoFullscreen"
             android:layout_width="34dp"
             android:layout_height="32dp"

@@ -14,7 +14,27 @@ data class RiddleItem(
 
 object FunContentBank {
 
-    val quizzes: List<QuizQuestion> = listOf(
+    val quizzes: List<QuizQuestion> by lazy {
+        val vocabPool = (WordBankMid.words + WordBankAdvanced.words)
+        val generatedVocabQuizzes = vocabPool.take(420).mapIndexed { idx, entry ->
+            val d1 = vocabPool[(idx + 17) % vocabPool.size].meaning
+            val d2 = vocabPool[(idx + 53) % vocabPool.size].meaning
+            val d3 = vocabPool[(idx + 97) % vocabPool.size].meaning
+            val rawOpts = listOf(entry.meaning, d1, d2, d3).distinct().toMutableList()
+            while (rawOpts.size < 4) {
+                rawOpts.add("To move quickly without a plan")
+            }
+            val correctSlot = idx % 4
+            val ordered = rawOpts.toMutableList()
+            val temp = ordered[correctSlot]
+            ordered[correctSlot] = ordered[0]
+            ordered[0] = temp
+            QuizQuestion("What does the word \"${entry.word}\" mean?", ordered, correctSlot)
+        }
+        baseQuizzes + generatedVocabQuizzes
+    }
+
+    private val baseQuizzes: List<QuizQuestion> = listOf(
         QuizQuestion("Which planet is known as the Red Planet?", listOf("Venus", "Mars", "Jupiter", "Saturn"), 1),
         QuizQuestion("What is the largest ocean on Earth?", listOf("Atlantic", "Indian", "Pacific", "Arctic"), 2),
         QuizQuestion("Which gas do plants absorb from the air?", listOf("Oxygen", "Nitrogen", "Carbon Dioxide", "Helium"), 2),
@@ -222,7 +242,14 @@ object FunContentBank {
         RiddleItem("What is the only place where success comes before work?", "The Dictionary", "Alphabetical")
     )
 
-    val facts: List<String> = listOf(
+    val facts: List<String> by lazy {
+        val wordFacts = (WordBankMid.words + WordBankAdvanced.words + WordBuilderBank.longestWords)
+            .take(420)
+            .map { w -> "Word Power — \"${w.word}\": ${w.meaning} Example: ${w.example}" }
+        baseFacts + wordFacts
+    }
+
+    private val baseFacts: List<String> = listOf(
         "Honey never spoils—archaeologists have found 3,000-year-old honey in Egyptian tombs that is still edible!",
         "Octopuses have three hearts, nine brains, and blue copper-based blood.",
         "Bananas are technically berries, while strawberries are not!",

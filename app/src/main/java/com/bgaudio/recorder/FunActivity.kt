@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -11,6 +12,11 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.bgaudio.recorder.databinding.ActivityFunBinding
 
 class FunActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_INITIAL_MODE = "extra_initial_mode"
+        const val MODE_WORD_BUILDER = 6
+    }
 
     private lateinit var binding: ActivityFunBinding
 
@@ -21,9 +27,14 @@ class FunActivity : AppCompatActivity() {
     private var quizIdx = 0
     private var quizScore = 0
     private var quizStreak = 0
-
     private var riddleIdx = 0
     private var factIdx = 0
+
+    private var wordLevelIdx = 0
+    private var wordIdx = 0
+
+    private var bibleCatIdx = 0
+    private var bibleVerseIdx = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +42,7 @@ class FunActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-        val basePadding = (14 * resources.displayMetrics.density).toInt()
+        val basePadding = (12 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(binding.funRoot) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(
@@ -46,40 +57,64 @@ class FunActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.fun_title)
 
-        binding.cardNaijaDriver.setOnClickListener { openGame(0) }
-        binding.cardBrickBreaker.setOnClickListener { openGame(1) }
-        binding.cardSnake.setOnClickListener { openGame(2) }
-        binding.cardQuiz.setOnClickListener { openGame(3) }
-        binding.cardRiddles.setOnClickListener { openGame(4) }
-        binding.cardFacts.setOnClickListener { openGame(5) }
+        binding.cardNaijaDriver.setOnClickListener { openMode(0) }
+        binding.cardBrickBreaker.setOnClickListener { openMode(1) }
+        binding.cardSnake.setOnClickListener { openMode(2) }
+        binding.cardQuiz.setOnClickListener { openMode(3) }
+        binding.cardRiddles.setOnClickListener { openMode(4) }
+        binding.cardFacts.setOnClickListener { openMode(5) }
+        binding.cardWordBuilder.setOnClickListener { openMode(6) }
+        binding.cardBuildingBlocks.setOnClickListener { openMode(7) }
+        binding.cardBibleVerses.setOnClickListener { openMode(8) }
         binding.btnBackToGames.setOnClickListener { showMenu() }
+
+        // Building Blocks 4-arrow controller
+        binding.btnBlockLeft.setOnClickListener { binding.buildingBlocksView.moveLeft() }
+        binding.btnBlockRight.setOnClickListener { binding.buildingBlocksView.moveRight() }
+        binding.btnBlockRotate.setOnClickListener { binding.buildingBlocksView.rotateShape() }
+        binding.btnBlockDrop.setOnClickListener { binding.buildingBlocksView.dropDown() }
 
         val optButtons = listOf(binding.btnOpt0, binding.btnOpt1, binding.btnOpt2, binding.btnOpt3)
         optButtons.forEachIndexed { idx, btn ->
             btn.setOnClickListener { answerQuiz(idx) }
         }
 
-        binding.btnRiddleHint.setOnClickListener {
-            binding.tvRiddleHint.visibility = View.VISIBLE
-        }
-        binding.btnRiddleReveal.setOnClickListener {
-            binding.tvRiddleAnswer.visibility = View.VISIBLE
-        }
-        binding.btnRiddleNext.setOnClickListener {
-            riddleIdx++
-            loadRiddle()
-        }
+        binding.btnRiddleHint.setOnClickListener { binding.tvRiddleHint.visibility = View.VISIBLE }
+        binding.btnRiddleReveal.setOnClickListener { binding.tvRiddleAnswer.visibility = View.VISIBLE }
+        binding.btnRiddleNext.setOnClickListener { riddleIdx++; loadRiddle() }
 
-        binding.btnFactNext.setOnClickListener {
-            factIdx++
-            loadFact()
-        }
+        binding.btnFactNext.setOnClickListener { factIdx++; loadFact() }
         binding.btnFactShare.setOnClickListener {
             val fact = facts[factIdx % facts.size]
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, "Do You Know? $fact\n— via RECDIO APP")
-            }, getString(R.string.action_share)))
+            shareText("Do You Know? $fact\n— via RECDIO APP")
+        }
+
+        // Word Builder
+        binding.btnWordBeginner.setOnClickListener { wordLevelIdx = 0; wordIdx = 0; loadWord() }
+        binding.btnWordMid.setOnClickListener { wordLevelIdx = 1; wordIdx = 0; loadWord() }
+        binding.btnWordAdv.setOnClickListener { wordLevelIdx = 2; wordIdx = 0; loadWord() }
+        binding.btnWordLongest.setOnClickListener { wordLevelIdx = 3; wordIdx = 0; loadWord() }
+        binding.btnWordPrev.setOnClickListener {
+            val list = WordBuilderBank.levels[wordLevelIdx].second
+            wordIdx = if (wordIdx > 0) wordIdx - 1 else list.lastIndex
+            loadWord()
+        }
+        binding.btnWordNext.setOnClickListener {
+            val list = WordBuilderBank.levels[wordLevelIdx].second
+            wordIdx = (wordIdx + 1) % list.size
+            loadWord()
+        }
+
+        // Bible Verses
+        binding.btnBibleCategory.setOnClickListener { pickBibleCategory() }
+        binding.btnBibleNext.setOnClickListener {
+            val verses = BibleVersesBank.categories[bibleCatIdx].second
+            bibleVerseIdx = (bibleVerseIdx + 1) % verses.size
+            loadBibleVerse()
+        }
+        binding.btnBibleShare.setOnClickListener {
+            val v = BibleVersesBank.categories[bibleCatIdx].second[bibleVerseIdx]
+            shareText("${v.reference}: \"${v.text}\"\n— via RECDIO APP")
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -95,7 +130,15 @@ class FunActivity : AppCompatActivity() {
         loadQuiz()
         loadRiddle()
         loadFact()
-        showMenu()
+        loadWord()
+        loadBibleVerse()
+
+        val initialMode = intent.getIntExtra(EXTRA_INITIAL_MODE, -1)
+        if (initialMode >= 0) {
+            openMode(initialMode)
+        } else {
+            showMenu()
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -110,23 +153,36 @@ class FunActivity : AppCompatActivity() {
     private fun showMenu() {
         binding.funMenuContainer.visibility = View.VISIBLE
         binding.activeGameContainer.visibility = View.GONE
+        hideAllModes()
+    }
+
+    private fun hideAllModes() {
         binding.naijaDriverView.visibility = View.GONE
         binding.brickBreakerView.visibility = View.GONE
         binding.snakeGameView.visibility = View.GONE
         binding.quizContainer.visibility = View.GONE
         binding.riddlesContainer.visibility = View.GONE
         binding.factsContainer.visibility = View.GONE
+        binding.wordBuilderContainer.visibility = View.GONE
+        binding.buildingBlocksContainer.visibility = View.GONE
+        binding.bibleContainer.visibility = View.GONE
     }
 
-    private fun openGame(mode: Int) {
+    private fun openMode(mode: Int) {
         binding.funMenuContainer.visibility = View.GONE
         binding.activeGameContainer.visibility = View.VISIBLE
-        binding.naijaDriverView.visibility = if (mode == 0) View.VISIBLE else View.GONE
-        binding.brickBreakerView.visibility = if (mode == 1) View.VISIBLE else View.GONE
-        binding.snakeGameView.visibility = if (mode == 2) View.VISIBLE else View.GONE
-        binding.quizContainer.visibility = if (mode == 3) View.VISIBLE else View.GONE
-        binding.riddlesContainer.visibility = if (mode == 4) View.VISIBLE else View.GONE
-        binding.factsContainer.visibility = if (mode == 5) View.VISIBLE else View.GONE
+        hideAllModes()
+        when (mode) {
+            0 -> binding.naijaDriverView.visibility = View.VISIBLE
+            1 -> binding.brickBreakerView.visibility = View.VISIBLE
+            2 -> binding.snakeGameView.visibility = View.VISIBLE
+            3 -> binding.quizContainer.visibility = View.VISIBLE
+            4 -> binding.riddlesContainer.visibility = View.VISIBLE
+            5 -> binding.factsContainer.visibility = View.VISIBLE
+            6 -> binding.wordBuilderContainer.visibility = View.VISIBLE
+            7 -> binding.buildingBlocksContainer.visibility = View.VISIBLE
+            8 -> binding.bibleContainer.visibility = View.VISIBLE
+        }
     }
 
     private fun loadQuiz() {
@@ -170,5 +226,41 @@ class FunActivity : AppCompatActivity() {
         val f = facts[factIdx % facts.size]
         binding.tvFactCounter.text = "💡 Do You Know? #$pos / ${facts.size}"
         binding.tvFactText.text = f
+    }
+
+    private fun loadWord() {
+        val (levelName, list) = WordBuilderBank.levels[wordLevelIdx]
+        val entry = list[wordIdx % list.size]
+        binding.tvWordLevelInfo.text = "$levelName  •  Word ${(wordIdx % list.size) + 1}/${list.size}"
+        binding.tvWordTitle.text = entry.word
+        binding.tvWordMeaning.text = entry.meaning
+        binding.tvWordExample.text = "Example: ${entry.example}"
+    }
+
+    private fun pickBibleCategory() {
+        val names = BibleVersesBank.categories.map { it.first }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Select Bible Verse Topic")
+            .setItems(names) { _, which ->
+                bibleCatIdx = which
+                bibleVerseIdx = 0
+                loadBibleVerse()
+            }
+            .show()
+    }
+
+    private fun loadBibleVerse() {
+        val (catName, verses) = BibleVersesBank.categories[bibleCatIdx]
+        val verse = verses[bibleVerseIdx % verses.size]
+        binding.btnBibleCategory.text = "Topic: $catName (${bibleVerseIdx + 1}/${verses.size}) ▼"
+        binding.tvBibleRef.text = verse.reference
+        binding.tvBibleText.text = "\"${verse.text}\""
+    }
+
+    private fun shareText(text: String) {
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }, getString(R.string.action_share)))
     }
 }

@@ -22,32 +22,32 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/app_name"
                 android:textColor="#FFFFFF"
-                android:textSize="28sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Record • Audio • Video • Web Hub"
+                android:layout_marginTop="2dp"
+                android:text="Record • Audio • Video • Web • Clean • Fun"
                 android:textColor="#D0D8FF"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/tvLiveStatusBanner"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="#CC9B0B23"
                 android:gravity="center"
-                android:padding="10dp"
+                android:padding="8dp"
                 android:text="● Recording in progress (00:00) — Tap to open"
                 android:textColor="#FFFFFF"
                 android:textStyle="bold"
@@ -56,48 +56,48 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="14dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <!-- Row 1 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="150dp"
+                    android:layout_height="112dp"
                     android:orientation="horizontal">
 
                     <LinearLayout
                         android:id="@+id/cardRecorder"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_margin="6dp"
+                        android:layout_margin="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card_glass"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:padding="14dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="🎙"
-                            android:textSize="34sp" />
+                            android:textSize="28sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="6dp"
                             android:text="@string/recorder_title"
                             android:textColor="#FFFFFF"
-                            android:textSize="15sp"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:text="Internal &amp; Mic"
                             android:textColor="#D0D8FF"
                             android:textSize="11sp" />
@@ -107,79 +107,78 @@
                         android:id="@+id/cardAudioPlayer"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_margin="6dp"
+                        android:layout_margin="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card_glass"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:padding="14dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="🎵"
-                            android:textSize="34sp" />
+                            android:textSize="28sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="6dp"
                             android:text="@string/library_title"
                             android:textColor="#FFFFFF"
-                            android:textSize="15sp"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
                             android:text="Folders &amp; Playlists"
                             android:textColor="#D0D8FF"
                             android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Row 2 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="150dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_height="112dp"
+                    android:layout_marginTop="4dp"
                     android:orientation="horizontal">
 
                     <LinearLayout
                         android:id="@+id/cardVideoPlayer"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_margin="6dp"
+                        android:layout_margin="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card_glass"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:padding="14dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="🎬"
-                            android:textSize="34sp" />
+                            android:textSize="28sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="6dp"
                             android:text="@string/video_library_title"
                             android:textColor="#FFFFFF"
-                            android:textSize="15sp"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="HD ExoPlayer"
+                            android:text="PiP &amp; To-Audio"
                             android:textColor="#D0D8FF"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -188,79 +187,124 @@
                         android:id="@+id/cardWebHub"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_margin="6dp"
+                        android:layout_margin="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card_glass"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:padding="14dp">
+                        android:padding="10dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="🌐"
-                            android:textSize="34sp" />
+                            android:textSize="28sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="6dp"
                             android:text="@string/web_hub_title"
                             android:textColor="#FFFFFF"
-                            android:textSize="15sp"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="Sites &amp; Downloads"
+                            android:text="Sites &amp; Hidden Web"
                             android:textColor="#D0D8FF"
                             android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Row 3: Cleaner & Fun Zone (uniform rectangular cards!) -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="6dp"
-                    android:layout_marginTop="12dp"
+                    android:layout_height="112dp"
+                    android:layout_marginTop="4dp"
                     android:orientation="horizontal">
 
-                    <com.google.android.material.button.MaterialButton
+                    <LinearLayout
                         android:id="@+id/btnStorageCleaner"
-                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_marginEnd="5dp"
+                        android:layout_height="match_parent"
+                        android:layout_margin="5dp"
                         android:layout_weight="1"
-                        android:backgroundTint="#33FFFFFF"
-                        android:text="🧹 Cleaner"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:background="@drawable/bg_card_glass"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="10dp">
 
-                    <com.google.android.material.button.MaterialButton
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🧹"
+                            android:textSize="28sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/cleaner_title"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Junk &amp; Large Files"
+                            android:textColor="#D0D8FF"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:id="@+id/btnFunZone"
-                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="5dp"
+                        android:layout_height="match_parent"
+                        android:layout_margin="5dp"
                         android:layout_weight="1"
-                        android:backgroundTint="#55E53935"
-                        android:text="🎮 Fun Zone"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:background="@drawable/bg_card_glass"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🎮"
+                            android:textSize="28sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/fun_title"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Games, Words &amp; Bible"
+                            android:textColor="#D0D8FF"
+                            android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="@string/made_by_kspace"
                 android:textColor="#D0D8FF"
@@ -270,7 +314,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="58dp"
             android:background="#66000000"
             android:gravity="center"
             android:orientation="horizontal">

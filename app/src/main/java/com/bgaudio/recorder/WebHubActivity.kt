@@ -97,7 +97,8 @@ class WebHubActivity : AppCompatActivity() {
             SiteTile("🏛\nMIT OCW", "https://ocw.mit.edu", "#4A148C"),
             SiteTile("🎤\nTED Talks", "https://www.ted.com", "#C62828"),
             SiteTile("📚\nWikipedia", "https://en.wikipedia.org", "#37474F"),
-            SiteTile("🔬\nGoogle Scholar", "https://scholar.google.com", "#1E3A8A")
+            SiteTile("🔬\nGoogle Scholar", "https://scholar.google.com", "#1E3A8A"),
+            SiteTile("📖\nVocabulary", "recdio://vocabulary", "#E65100")
         ),
         "Hidden Websites" to listOf(
             SiteTile("⏳\nWayback Machine", "https://web.archive.org", "#311B92"),
@@ -231,6 +232,12 @@ class WebHubActivity : AppCompatActivity() {
         siteAdapter = SiteGridAdapter { tile ->
             if (tile.isAdultGate) {
                 promptAdultGate()
+            } else if (tile.url == "recdio://vocabulary") {
+                startActivity(
+                    Intent(this, FunActivity::class.java).apply {
+                        putExtra(FunActivity.EXTRA_INITIAL_MODE, FunActivity.MODE_WORD_BUILDER)
+                    }
+                )
             } else {
                 openSite(tile.url)
             }

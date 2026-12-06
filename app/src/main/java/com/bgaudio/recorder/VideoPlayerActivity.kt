@@ -1,8 +1,10 @@
 package com.bgaudio.recorder
 
 import android.annotation.SuppressLint
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -10,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.util.Rational
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -97,9 +100,11 @@ class VideoPlayerActivity : AppCompatActivity() {
             binding.btnVideoSpeed.text = String.format(Locale.US, "%.2gx", speed)
         }
         binding.btnVideoFullscreen.setOnClickListener { toggleFullscreen() }
+        binding.btnVideoPip.setOnClickListener { enterPipMode() }
         binding.btnVideoToAudio.setOnClickListener { convertToAudio() }
         binding.btnVideoDelete.setOnClickListener { deleteVideo() }
 
+        val resumePos = PlaybackResumeStore.getPosition(this, uri.toString())
         val player = ExoPlayer.Builder(this).build().also {
             binding.playerView.player = it
             it.setMediaItem(MediaItem.fromUri(uri))
@@ -114,6 +119,7 @@ class VideoPlayerActivity : AppCompatActivity() {
                 }
             })
             it.prepare()
+            if (resumePos > 3000L) it.seekTo(resumePos)
             it.playWhenReady = true
         }
         exoPlayer = player
@@ -241,12 +247,47 @@ class VideoPlayerActivity : AppCompatActivity() {
         }
     }
 
+    private fun enterPipMode() {
+        val params = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(16, 9))
+            .build()
+        runCatching { enterPictureInPictureMode(params) }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (exoPlayer?.isPlaying == true) {
+            enterPipMode()
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        binding.videoTopBar.visibility = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
+        binding.playerView.useController = !isInPictureInPictureMode
+    }
+
+    override fun onPause() {
+        super.onPause()
+        val uriStr = currentUri?.toString() ?: return
+        val pos = exoPlayer?.currentPosition ?: 0L
+        PlaybackResumeStore.savePosition(this, uriStr, pos)
+    }
+
     override fun onStop() {
         super.onStop()
-        exoPlayer?.pause()
+        if (!isInPictureInPictureMode) {
+            exoPlayer?.pause()
+        }
     }
 
     override fun onDestroy() {
+        val uriStr = currentUri?.toString()
+        val pos = exoPlayer?.currentPosition ?: 0L
+        if (uriStr != null) PlaybackResumeStore.savePosition(this, uriStr, pos)
         hudHandler.removeCallbacks(hideHudRunnable)
         exoPlayer?.release()
         exoPlayer = null
