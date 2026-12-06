@@ -36,6 +36,7 @@ class PlayerActivity : AppCompatActivity() {
         const val EXTRA_QUEUE_NAMES = "extra_queue_names"
         const val EXTRA_QUEUE_INDEX = "extra_queue_index"
         const val EXTRA_RESUME_CURRENT = "extra_resume_current"
+        const val EXTRA_USE_PENDING_QUEUE = "extra_use_pending_queue"
     }
 
     private lateinit var binding: ActivityPlayerBinding
@@ -87,6 +88,11 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun startQueueFromIntent() {
+        if (intent.getBooleanExtra(EXTRA_USE_PENDING_QUEUE, false)) {
+            AudioPlaybackService.playPendingQueue(this)
+            return
+        }
+
         val rawUris = intent.getStringArrayListExtra(EXTRA_QUEUE_URIS)
         val rawNames = intent.getStringArrayListExtra(EXTRA_QUEUE_NAMES)
         if (!rawUris.isNullOrEmpty()) {
@@ -126,8 +132,8 @@ class PlayerActivity : AppCompatActivity() {
                         if (st.isPlaying) R.string.player_pause else R.string.player_play
                     )
                     if (!isUserSeeking) {
-                        binding.seekBar.max = st.durationMs.toInt().coerceAtLeast(0)
-                        binding.seekBar.progress = st.positionMs.toInt().coerceAtLeast(0)
+                        binding.seekBar.max = st.durationMs.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+                        binding.seekBar.progress = st.positionMs.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
                         binding.tvCurrentTime.text = formatTime(st.positionMs)
                     }
                     binding.tvTotalTime.text = formatTime(st.durationMs)

@@ -334,11 +334,11 @@ class AudioLibraryActivity : AppCompatActivity() {
 
     private fun openPlayer(queue: List<RecordingItem>, index: Int) {
         if (queue.isEmpty()) return
-        val uris = ArrayList(queue.map { it.uri.toString() })
-        val names = ArrayList(queue.map { it.displayName })
+        val uris = queue.map { it.uri.toString() }
+        val names = queue.map { it.displayName }
+        AudioPlaybackService.setPendingQueue(uris, names, index)
         val intent = Intent(this, PlayerActivity::class.java).apply {
-            putStringArrayListExtra(PlayerActivity.EXTRA_QUEUE_URIS, uris)
-            putStringArrayListExtra(PlayerActivity.EXTRA_QUEUE_NAMES, names)
+            putExtra(PlayerActivity.EXTRA_USE_PENDING_QUEUE, true)
             putExtra(PlayerActivity.EXTRA_QUEUE_INDEX, index)
         }
         startActivity(intent)

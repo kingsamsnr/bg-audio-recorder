@@ -27,6 +27,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.bgaudio.recorder.databinding.ActivityVideoPlayerBinding
@@ -116,6 +117,14 @@ class VideoPlayerActivity : AppCompatActivity() {
                     } else {
                         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     }
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    Toast.makeText(
+                        this@VideoPlayerActivity,
+                        "Cannot play video: ${error.errorCodeName}",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             })
             it.prepare()

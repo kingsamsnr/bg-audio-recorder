@@ -1,17 +1,25 @@
 package com.bgaudio.recorder
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
@@ -43,21 +51,47 @@ class AudioPlaybackService : MediaSessionService() {
         private const val EXTRA_URIS = "extra_uris"
         private const val EXTRA_NAMES = "extra_names"
         private const val EXTRA_INDEX = "extra_index"
+        private const val PLAYBACK_NOTIF_ID = 1001
+        private const val PLAYBACK_CHANNEL_ID = "default_channel_id"
 
         private val _state = MutableStateFlow(PlaybackUiState())
         val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
 
         private var instance: AudioPlaybackService? = null
 
+        // In-memory queue holder avoids Binder TransactionTooLargeException on 900+ track libraries
+        @Volatile
+        private var pendingUris: List<String> = emptyList()
+        @Volatile
+        private var pendingNames: List<String> = emptyList()
+        @Volatile
+        private var pendingIndex: Int = 0
+
+        fun setPendingQueue(uris: List<String>, names: List<String>, startIndex: Int) {
+            pendingUris = uris.toList()
+            pendingNames = names.toList()
+            pendingIndex = startIndex
+        }
+
+        fun playPendingQueue(context: Context) {
+            val uris = pendingUris
+            val names = pendingNames
+            val idx = pendingIndex
+            if (uris.isEmpty()) return
+            playQueue(context, uris, names, idx)
+        }
+
         fun playQueue(context: Context, uris: List<String>, names: List<String>, startIndex: Int) {
+            if (uris.isEmpty()) return
+            pendingUris = uris.toList()
+            pendingNames = names.toList()
+            pendingIndex = startIndex
             val inst = instance
             if (inst != null) {
-                inst.loadAndPlay(uris, names, startIndex)
+                inst.loadAndPlay(pendingUris, pendingNames, pendingIndex)
             } else {
                 val intent = Intent(context, AudioPlaybackService::class.java).apply {
                     action = ACTION_PLAY_QUEUE
-                    putStringArrayListExtra(EXTRA_URIS, ArrayList(uris))
-                    putStringArrayListExtra(EXTRA_NAMES, ArrayList(names))
                     putExtra(EXTRA_INDEX, startIndex)
                 }
                 ContextCompat.startForegroundService(context, intent)
@@ -137,6 +171,9 @@ class AudioPlaybackService : MediaSessionService() {
     private var queueNames: List<String> = emptyList()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var sleepEndTimeMs = 0L
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var lastSavedUri: String = ""
+    private var lastSavedPosMs: Long = 0L
 
     private val progressRunnable = object : Runnable {
         override fun run() {
@@ -164,6 +201,10 @@ class AudioPlaybackService : MediaSessionService() {
 
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                updateWakeLock(isPlaying)
+                if (!isPlaying) {
+                    saveCurrentResumePosition(force = true)
+                }
                 publishState()
                 if (isPlaying) {
                     mainHandler.removeCallbacks(progressRunnable)
@@ -172,6 +213,7 @@ class AudioPlaybackService : MediaSessionService() {
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                saveCurrentResumePosition(force = true)
                 mediaItem?.mediaId?.let { uri ->
                     AudioLibraryStore.addRecent(applicationContext, uri)
                 }
@@ -179,6 +221,15 @@ class AudioPlaybackService : MediaSessionService() {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                publishState()
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                if (player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    player.prepare()
+                    player.play()
+                }
                 publishState()
             }
         })
@@ -189,13 +240,72 @@ class AudioPlaybackService : MediaSessionService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        ensureForegroundNotification()
         if (intent?.action == ACTION_PLAY_QUEUE) {
-            val uris = intent.getStringArrayListExtra(EXTRA_URIS) ?: emptyList()
-            val names = intent.getStringArrayListExtra(EXTRA_NAMES) ?: emptyList()
-            val index = intent.getIntExtra(EXTRA_INDEX, 0)
+            val uris = intent.getStringArrayListExtra(EXTRA_URIS)?.takeIf { it.isNotEmpty() } ?: pendingUris
+            val names = intent.getStringArrayListExtra(EXTRA_NAMES)?.takeIf { it.isNotEmpty() } ?: pendingNames
+            val index = if (intent.hasExtra(EXTRA_INDEX)) intent.getIntExtra(EXTRA_INDEX, 0) else pendingIndex
             loadAndPlay(uris, names, index)
         }
         return super.onStartCommand(intent, flags, startId)
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (exoPlayer?.isPlaying != true) {
+            stopSelf()
+        }
+    }
+
+    private fun ensureForegroundNotification() {
+        runCatching {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(PLAYBACK_CHANNEL_ID) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        PLAYBACK_CHANNEL_ID,
+                        getString(R.string.app_name),
+                        NotificationManager.IMPORTANCE_LOW
+                    )
+                )
+            }
+            val title = _state.value.currentTitle.ifEmpty { getString(R.string.app_name) }
+            val notif = NotificationCompat.Builder(this, PLAYBACK_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle(title)
+                .setContentText(getString(R.string.player_title))
+                .setOngoing(true)
+                .setSilent(true)
+                .build()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceCompat.startForeground(
+                    this,
+                    PLAYBACK_NOTIF_ID,
+                    notif,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(PLAYBACK_NOTIF_ID, notif)
+            }
+        }
+    }
+
+    private fun updateWakeLock(hold: Boolean) {
+        runCatching {
+            if (hold) {
+                if (wakeLock == null) {
+                    val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Recdio::AudioPlayback")
+                        .apply { setReferenceCounted(false) }
+                }
+                if (wakeLock?.isHeld == false) {
+                    wakeLock?.acquire(4 * 60 * 60 * 1000L)
+                }
+            } else {
+                if (wakeLock?.isHeld == true) {
+                    wakeLock?.release()
+                }
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
@@ -225,6 +335,7 @@ class AudioPlaybackService : MediaSessionService() {
     }
 
     private fun initAudioEffects(sessionId: Int) {
+        if (sessionId == C.AUDIO_SESSION_ID_UNSET || sessionId == 0) return
         runCatching {
             equalizer = Equalizer(0, sessionId).apply { enabled = true }
             bassBoost = BassBoost(0, sessionId).apply { enabled = true }
@@ -282,9 +393,7 @@ class AudioPlaybackService : MediaSessionService() {
 
         val currentUri = currentItem?.mediaId ?: _state.value.currentUri
         val posMs = p.currentPosition.coerceAtLeast(0L)
-        if (currentUri.isNotEmpty() && posMs > 3000L) {
-            PlaybackResumeStore.savePosition(applicationContext, currentUri, posMs)
-        }
+        saveCurrentResumePosition(force = false, uriOverride = currentUri, posOverride = posMs)
 
         _state.value = _state.value.copy(
             isPlaying = p.isPlaying,
@@ -301,7 +410,25 @@ class AudioPlaybackService : MediaSessionService() {
         )
     }
 
+    private fun saveCurrentResumePosition(
+        force: Boolean,
+        uriOverride: String? = null,
+        posOverride: Long? = null
+    ) {
+        val p = exoPlayer ?: return
+        val uri = uriOverride ?: p.currentMediaItem?.mediaId ?: _state.value.currentUri
+        val posMs = (posOverride ?: p.currentPosition).coerceAtLeast(0L)
+        if (uri.isEmpty() || posMs <= 3000L) return
+        if (force || uri != lastSavedUri || kotlin.math.abs(posMs - lastSavedPosMs) >= 5000L) {
+            lastSavedUri = uri
+            lastSavedPosMs = posMs
+            PlaybackResumeStore.savePosition(applicationContext, uri, posMs)
+        }
+    }
+
     override fun onDestroy() {
+        saveCurrentResumePosition(force = true)
+        updateWakeLock(false)
         mainHandler.removeCallbacks(progressRunnable)
         runCatching { equalizer?.release() }
         runCatching { bassBoost?.release() }
