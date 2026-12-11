@@ -541,6 +541,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
+            android:fillViewport="true"
             android:visibility="gone">
 
             <LinearLayout
@@ -564,8 +565,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
+                    android:lineSpacingMultiplier="1.25"
                     android:textColor="#FFFFFF"
-                    android:textSize="21sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -574,7 +576,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:textColor="#80D8FF"
-                    android:textSize="15sp"
+                    android:textSize="18sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
@@ -584,9 +586,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:background="#4400E676"
-                    android:padding="12dp"
+                    android:padding="14dp"
                     android:textColor="#FFFFFF"
-                    android:textSize="17sp"
+                    android:textSize="21sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 

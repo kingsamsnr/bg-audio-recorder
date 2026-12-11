@@ -103,6 +103,7 @@ class FunActivity : AppCompatActivity() {
             loadWord()
         }
         binding.btnWordGames.setOnClickListener { showWordGamesMenu() }
+        binding.tvWordLevelInfo.setOnClickListener { pickWordFromLevel() }
 
         // Bible Verses (also available as a dedicated Home Menu!)
         binding.btnBibleCategory.setOnClickListener { pickBibleCategory() }
@@ -231,10 +232,22 @@ class FunActivity : AppCompatActivity() {
         val (levelName, list) = WordBuilderBank.levels[wordLevelIdx]
         val entry = list[wordIdx % list.size]
         val (meaningsText, examplesText) = WordBuilderBank.formatMeaningsAndExamples(entry)
-        binding.tvWordLevelInfo.text = "$levelName  •  Word ${(wordIdx % list.size) + 1}/${list.size}"
+        binding.tvWordLevelInfo.text = "$levelName  •  Word ${(wordIdx % list.size) + 1}/${list.size}  ▼"
         binding.tvWordTitle.text = entry.word
         binding.tvWordMeaning.text = meaningsText
         binding.tvWordExample.text = examplesText
+    }
+
+    private fun pickWordFromLevel() {
+        val (levelName, list) = WordBuilderBank.levels[wordLevelIdx]
+        val names = list.mapIndexed { i, e -> "${i + 1}. ${e.word}" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("$levelName (${list.size} words)")
+            .setItems(names) { _, which ->
+                wordIdx = which
+                loadWord()
+            }
+            .show()
     }
 
     private fun showWordGamesMenu() {

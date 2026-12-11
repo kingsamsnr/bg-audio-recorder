@@ -99,6 +99,21 @@
             android:exported="false"
             android:label="Bible Verses" />
 
+        <activity
+            android:name=".PdfReaderActivity"
+            android:exported="false"
+            android:label="PDF Reader" />
+
+        <activity
+            android:name=".DiscoveryActivity"
+            android:exported="false"
+            android:label="Discovery &amp; Theory" />
+
+        <activity
+            android:name=".SpellRightActivity"
+            android:exported="false"
+            android:label="Spell Right" />
+
         <service
             android:name=".AudioPlaybackService"
             android:exported="true"

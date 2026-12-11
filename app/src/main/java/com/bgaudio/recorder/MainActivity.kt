@@ -1,9 +1,11 @@
 package com.bgaudio.recorder
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -19,10 +21,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val prefs = getSharedPreferences("recdio_prefs", Context.MODE_PRIVATE)
+        val isNight = prefs.getBoolean("night_mode", true)
+        AppCompatDelegate.setDefaultNightMode(
+            if (isNight) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        )
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         supportActionBar?.hide()
+
+        binding.btnNightMode.text = if (isNight) "☀ Day" else "🌙 Night"
+        binding.btnNightMode.setOnClickListener {
+            val next = !prefs.getBoolean("night_mode", true)
+            prefs.edit().putBoolean("night_mode", next).apply()
+            AppCompatDelegate.setDefaultNightMode(
+                if (next) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+            )
+        }
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { view, insets ->
@@ -48,6 +64,15 @@ class MainActivity : AppCompatActivity() {
         }
         binding.cardBibleVerses.setOnClickListener {
             startActivity(Intent(this, BibleActivity::class.java))
+        }
+        binding.cardPdfReader.setOnClickListener {
+            startActivity(Intent(this, PdfReaderActivity::class.java))
+        }
+        binding.cardDiscovery.setOnClickListener {
+            startActivity(Intent(this, DiscoveryActivity::class.java))
+        }
+        binding.cardSpellRight.setOnClickListener {
+            startActivity(Intent(this, SpellRightActivity::class.java))
         }
 
         binding.navAudio.setOnClickListener { openAudio() }
