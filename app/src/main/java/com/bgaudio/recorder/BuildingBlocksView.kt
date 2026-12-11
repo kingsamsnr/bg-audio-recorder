@@ -190,7 +190,7 @@ class BuildingBlocksView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (gameOver) {
-                    reset()
+                    restartGame()
                     return true
                 }
                 dragStartX = event.x
