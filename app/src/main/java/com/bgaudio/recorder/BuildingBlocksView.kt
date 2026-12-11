@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
 import kotlin.random.Random
 
@@ -182,6 +183,36 @@ class BuildingBlocksView @JvmOverloads constructor(
         spawnPiece()
     }
 
+    private var dragStartX = 0f
+    private var lastCellSize = 48f
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                if (gameOver) {
+                    reset()
+                    return true
+                }
+                dragStartX = event.x
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (gameOver) return true
+                val step = lastCellSize.coerceAtLeast(24f)
+                val dx = event.x - dragStartX
+                if (dx >= step) {
+                    moveRight()
+                    dragStartX += step
+                } else if (dx <= -step) {
+                    moveLeft()
+                    dragStartX -= step
+                }
+                return true
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
@@ -190,6 +221,7 @@ class BuildingBlocksView @JvmOverloads constructor(
 
         val topHud = 72f
         val cell = minOf(w / cols, (h - topHud) / rows)
+        lastCellSize = cell
         val boardW = cell * cols
         val boardH = cell * rows
         val startX = (w - boardW) / 2f

@@ -66,12 +66,9 @@ class FunActivity : AppCompatActivity() {
         binding.cardFacts.setOnClickListener { openMode(5) }
         binding.cardWordBuilder.setOnClickListener { openMode(6) }
         binding.cardBuildingBlocks.setOnClickListener { openMode(7) }
-        binding.cardBibleVerses.setOnClickListener { openMode(8) }
         binding.btnBackToGames.setOnClickListener { showMenu() }
 
-        // Building Blocks 4-arrow controller
-        binding.btnBlockLeft.setOnClickListener { binding.buildingBlocksView.moveLeft() }
-        binding.btnBlockRight.setOnClickListener { binding.buildingBlocksView.moveRight() }
+        // Building Blocks (drag left/right on board; ▲ Shape & ▼ Drop buttons)
         binding.btnBlockRotate.setOnClickListener { binding.buildingBlocksView.rotateShape() }
         binding.btnBlockDrop.setOnClickListener { binding.buildingBlocksView.dropDown() }
 

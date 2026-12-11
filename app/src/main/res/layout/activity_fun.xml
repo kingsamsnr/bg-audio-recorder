@@ -31,7 +31,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Arcade • Word Builder • 500+ Quizzes • Bible Verses"
+                android:text="Arcade • Word Builder • 500+ Quizzes • Riddles"
                 android:textColor="#D0D8FF"
                 android:textSize="12sp" />
 
@@ -354,48 +354,6 @@
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
-
-            <!-- Row 5: Bible Verses -->
-            <LinearLayout
-                android:id="@+id/cardBibleVerses"
-                android:layout_width="match_parent"
-                android:layout_height="84dp"
-                android:layout_margin="4dp"
-                android:background="#CC311B92"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="📖"
-                    android:textSize="30sp" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Amazing Bible Verses"
-                        android:textColor="#FFFFFF"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Fear • Success • Singles • Waiting Mothers • Longevity • Academic • Victory"
-                        android:textColor="#FFE082"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
@@ -453,6 +411,7 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
+            <!-- Drag left/right on board; ▲ Shape & ▼ Drop buttons -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
@@ -460,75 +419,28 @@
                 android:gravity="center"
                 android:orientation="horizontal">
 
-            <!-- Joined D-Pad / Keypad Game Controller -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="4dp"
-                android:background="#33000000"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="4dp">
-
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnBlockRotate"
-                    android:layout_width="64dp"
-                    android:layout_height="46dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_margin="4dp"
+                    android:layout_weight="1"
                     android:backgroundTint="#6A1B9A"
-                    android:text="▲"
+                    android:text="▲ Change Shape"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnBlockLeft"
-                        android:layout_width="64dp"
-                        android:layout_height="46dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:backgroundTint="#1E3A8A"
-                        android:text="◀"
-                        android:textColor="#FFFFFF"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <View
-                        android:layout_width="40dp"
-                        android:layout_height="46dp"
-                        android:background="#44FFFFFF" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnBlockRight"
-                        android:layout_width="64dp"
-                        android:layout_height="46dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:backgroundTint="#1E3A8A"
-                        android:text="▶"
-                        android:textColor="#FFFFFF"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnBlockDrop"
-                    android:layout_width="64dp"
-                    android:layout_height="46dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_margin="4dp"
+                    android:layout_weight="1"
                     android:backgroundTint="#E53935"
-                    android:text="▼"
+                    android:text="▼ Drop"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -1008,5 +920,4 @@
         </ScrollView>
     </LinearLayout>
 
-</LinearLayout>
 </LinearLayout>
