@@ -21,6 +21,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -193,7 +194,12 @@ class AudioPlaybackService : MediaSessionService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(30_000, 60_000, 2_500, 5_000)
+            .build()
+
         val player = ExoPlayer.Builder(this)
+            .setLoadControl(loadControl)
             .setAudioAttributes(audioAttrs, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -337,27 +343,36 @@ class AudioPlaybackService : MediaSessionService() {
     private fun initAudioEffects(sessionId: Int) {
         if (sessionId == C.AUDIO_SESSION_ID_UNSET || sessionId == 0) return
         runCatching {
-            equalizer = Equalizer(0, sessionId).apply { enabled = true }
-            bassBoost = BassBoost(0, sessionId).apply { enabled = true }
+            // Keep DSP effects disabled until user explicitly activates EQ or Bass Boost
+            // to avoid software DSP buffer underruns/crackling during long playback.
+            equalizer = Equalizer(0, sessionId).apply { enabled = false }
+            bassBoost = BassBoost(0, sessionId).apply { enabled = false }
         }
     }
 
     private fun updateAudioEffects(presetIndex: Int, bassStrength: Int) {
+        val clampedBass = bassStrength.coerceIn(0, 1000)
         runCatching {
             equalizer?.let { eq ->
                 if (presetIndex in 0 until eq.numberOfPresets) {
+                    eq.enabled = true
                     eq.usePreset(presetIndex.toShort())
+                } else {
+                    eq.enabled = false
                 }
             }
             bassBoost?.let { bb ->
-                if (bb.strengthSupported) {
-                    bb.setStrength(bassStrength.coerceIn(0, 1000).toShort())
+                if (bb.strengthSupported && clampedBass > 0) {
+                    bb.enabled = true
+                    bb.setStrength(clampedBass.toShort())
+                } else {
+                    bb.enabled = false
                 }
             }
         }
         _state.value = _state.value.copy(
             eqPresetIndex = presetIndex,
-            bassStrength = bassStrength.coerceIn(0, 1000)
+            bassStrength = clampedBass
         )
     }
 

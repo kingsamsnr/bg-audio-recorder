@@ -94,6 +94,11 @@
             android:exported="false"
             android:label="@string/fun_title" />
 
+        <activity
+            android:name=".BibleActivity"
+            android:exported="false"
+            android:label="Bible Verses" />
+
         <service
             android:name=".AudioPlaybackService"
             android:exported="true"

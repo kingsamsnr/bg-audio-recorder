@@ -104,16 +104,17 @@ class FunActivity : AppCompatActivity() {
             wordIdx = (wordIdx + 1) % list.size
             loadWord()
         }
+        binding.btnWordGames.setOnClickListener { showWordGamesMenu() }
 
-        // Bible Verses
+        // Bible Verses (also available as a dedicated Home Menu!)
         binding.btnBibleCategory.setOnClickListener { pickBibleCategory() }
         binding.btnBibleNext.setOnClickListener {
-            val verses = BibleVersesBank.categories[bibleCatIdx].second
+            val verses = BibleVersesBank.topics[bibleCatIdx].verses
             bibleVerseIdx = (bibleVerseIdx + 1) % verses.size
             loadBibleVerse()
         }
         binding.btnBibleShare.setOnClickListener {
-            val v = BibleVersesBank.categories[bibleCatIdx].second[bibleVerseIdx]
+            val v = BibleVersesBank.topics[bibleCatIdx].verses[bibleVerseIdx]
             shareText("${v.reference}: \"${v.text}\"\n— via RECDIO APP")
         }
 
@@ -231,14 +232,121 @@ class FunActivity : AppCompatActivity() {
     private fun loadWord() {
         val (levelName, list) = WordBuilderBank.levels[wordLevelIdx]
         val entry = list[wordIdx % list.size]
+        val (meaningsText, examplesText) = WordBuilderBank.formatMeaningsAndExamples(entry)
         binding.tvWordLevelInfo.text = "$levelName  •  Word ${(wordIdx % list.size) + 1}/${list.size}"
         binding.tvWordTitle.text = entry.word
-        binding.tvWordMeaning.text = entry.meaning
-        binding.tvWordExample.text = "Example: ${entry.example}"
+        binding.tvWordMeaning.text = meaningsText
+        binding.tvWordExample.text = examplesText
+    }
+
+    private fun showWordGamesMenu() {
+        val games = arrayOf(
+            "🎯 Word Quiz (Match the Meaning)",
+            "🐝 Spell It! (Pick the Right Spelling)",
+            "🔀 Word Scramble (Unscramble the Word)"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Merriam-Webster Style Word Games")
+            .setItems(games) { _, which ->
+                when (which) {
+                    0 -> playVocabQuiz(score = 0, streak = 0)
+                    1 -> playSpellIt(score = 0, streak = 0)
+                    2 -> playWordScramble(score = 0)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun playVocabQuiz(score: Int, streak: Int) {
+        val pool = WordBuilderBank.allPlayableWords
+        val target = pool.random()
+        val distractors = pool.filter { it.word != target.word }.shuffled().take(3)
+        val options = (listOf(target) + distractors).shuffled()
+        val labels = options.map { it.meaning.substringBefore(";") }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("🎯 Word Quiz • Score: $score (Streak: $streak)\n\nWhat does \"${target.word}\" mean?")
+            .setItems(labels) { _, which ->
+                val picked = options[which]
+                if (picked.word == target.word) {
+                    Toast.makeText(this, "✅ Correct! ${target.word}", Toast.LENGTH_SHORT).show()
+                    playVocabQuiz(score + 10, streak + 1)
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle("❌ Not quite!")
+                        .setMessage("${target.word} means:\n${target.meaning}\n\nExample: ${target.example}")
+                        .setPositiveButton("Next Word →") { _, _ -> playVocabQuiz(score, 0) }
+                        .setNegativeButton("Exit", null)
+                        .show()
+                }
+            }
+            .setNegativeButton("Back", null)
+            .show()
+    }
+
+    private fun playSpellIt(score: Int, streak: Int) {
+        val pool = WordBuilderBank.allPlayableWords.filter { it.word.length >= 6 }
+        val target = pool.random()
+        val correct = target.word
+        val fake1 = correct.replaceFirstChar { it }.let {
+            if (it.length > 3) it.substring(0, 2) + it[3] + it[2] + it.substring(4) else it + "e"
+        }
+        val fake2 = if (correct.contains("e")) correct.replaceFirst("e", "a") else correct + "s"
+        val fake3 = if (correct.contains("i")) correct.replaceFirst("i", "e") else correct.dropLast(1) + "a"
+        val options = listOf(correct, fake1, fake2, fake3).distinct().shuffled().toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("🐝 Spell It! • Score: $score (Streak: $streak)\n\nClue: ${target.meaning.substringBefore(";")}")
+            .setItems(options) { _, which ->
+                if (options[which] == correct) {
+                    Toast.makeText(this, "✅ Spelled it! $correct", Toast.LENGTH_SHORT).show()
+                    playSpellIt(score + 10, streak + 1)
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle("❌ Misspelled!")
+                        .setMessage("Correct spelling: $correct\n\nExample: ${target.example}")
+                        .setPositiveButton("Next Word →") { _, _ -> playSpellIt(score, 0) }
+                        .setNegativeButton("Exit", null)
+                        .show()
+                }
+            }
+            .setNegativeButton("Back", null)
+            .show()
+    }
+
+    private fun playWordScramble(score: Int) {
+        val pool = WordBuilderBank.allPlayableWords.filter { it.word.length in 4..9 }
+        val target = pool.random()
+        val scrambled = target.word.uppercase().toCharArray().apply { shuffle() }.concatToString()
+        val input = android.widget.EditText(this).apply {
+            hint = "Type the unscrambled word..."
+            isSingleLine = true
+        }
+        AlertDialog.Builder(this)
+            .setTitle("🔀 Word Scramble • Score: $score")
+            .setMessage("Letters: $scrambled\n\nHint: ${target.meaning.substringBefore(";")}")
+            .setView(input)
+            .setPositiveButton("Check") { _, _ ->
+                val guess = input.text.toString().trim()
+                if (guess.equals(target.word, ignoreCase = true)) {
+                    Toast.makeText(this, "✅ Brilliant! ${target.word}", Toast.LENGTH_SHORT).show()
+                    playWordScramble(score + 15)
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle("❌ Answer: ${target.word}")
+                        .setMessage("${target.meaning}\n\nExample: ${target.example}")
+                        .setPositiveButton("Next Word →") { _, _ -> playWordScramble(score) }
+                        .setNegativeButton("Exit", null)
+                        .show()
+                }
+            }
+            .setNegativeButton("Exit", null)
+            .show()
     }
 
     private fun pickBibleCategory() {
-        val names = BibleVersesBank.categories.map { it.first }.toTypedArray()
+        val names = BibleVersesBank.topics.map { "${it.emoji} ${it.title}" }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Select Bible Verse Topic")
             .setItems(names) { _, which ->
@@ -250,9 +358,10 @@ class FunActivity : AppCompatActivity() {
     }
 
     private fun loadBibleVerse() {
-        val (catName, verses) = BibleVersesBank.categories[bibleCatIdx]
+        val topic = BibleVersesBank.topics[bibleCatIdx]
+        val verses = topic.verses
         val verse = verses[bibleVerseIdx % verses.size]
-        binding.btnBibleCategory.text = "Topic: $catName (${bibleVerseIdx + 1}/${verses.size}) ▼"
+        binding.btnBibleCategory.text = "Topic: ${topic.title} (${bibleVerseIdx + 1}/${verses.size}) ▼"
         binding.tvBibleRef.text = verse.reference
         binding.tvBibleText.text = "\"${verse.text}\""
     }

@@ -46,6 +46,9 @@ class MainActivity : AppCompatActivity() {
         binding.btnFunZone.setOnClickListener {
             startActivity(Intent(this, FunActivity::class.java))
         }
+        binding.cardBibleVerses.setOnClickListener {
+            startActivity(Intent(this, BibleActivity::class.java))
+        }
 
         binding.navAudio.setOnClickListener { openAudio() }
         binding.navVideo.setOnClickListener { openVideo() }
