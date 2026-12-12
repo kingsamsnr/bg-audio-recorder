@@ -31,7 +31,7 @@ object FunContentBank {
             ordered[0] = temp
             QuizQuestion("What does the word \"${entry.word}\" mean?", ordered, correctSlot)
         }
-        baseQuizzes + generatedVocabQuizzes
+        baseQuizzes
     }
 
     private val baseQuizzes: List<QuizQuestion> = listOf(

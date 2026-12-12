@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.speech.tts.TextToSpeech
+import android.text.InputType
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -16,17 +18,28 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import com.bgaudio.recorder.databinding.ActivityPdfReaderBinding
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var binding: ActivityPdfReaderBinding
+    private var currentPdfUri: Uri? = null
     private var fileDescriptor: ParcelFileDescriptor? = null
     private var pdfRenderer: PdfRenderer? = null
     private var currentPageIndex = 0
     private var totalPages = 0
     private var currentBitmap: Bitmap? = null
+
+    private val zoomLevels = floatArrayOf(1.0f, 1.5f, 2.0f)
+    private var zoomIdx = 1
 
     private var autoScrollSeconds = 0
     private val autoHandler = Handler(Looper.getMainLooper())
@@ -63,6 +76,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PDFBoxResourceLoader.init(applicationContext)
         binding = ActivityPdfReaderBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -110,6 +124,11 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             binding.btnPdfReadSpeed.text = "Speed: ${speeds[speedIdx]}x"
             applyTtsSettings()
         }
+        binding.btnPdfZoom.setOnClickListener {
+            zoomIdx = (zoomIdx + 1) % zoomLevels.size
+            binding.btnPdfZoom.text = "Zoom: ${zoomLevels[zoomIdx]}x"
+            if (totalPages > 0) renderPage(currentPageIndex)
+        }
         binding.btnPdfReadAloud.setOnClickListener { toggleReadAloud() }
     }
 
@@ -120,7 +139,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale.US
+            tts?.language = Locale.UK
             ttsReady = true
             applyTtsSettings()
         }
@@ -142,6 +161,11 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun toggleReadAloud() {
         val engine = tts ?: return
+        val uri = currentPdfUri
+        if (uri == null || totalPages == 0) {
+            Toast.makeText(this, "Please import a PDF first", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!ttsReady) {
             Toast.makeText(this, "Voice engine initializing…", Toast.LENGTH_SHORT).show()
             return
@@ -152,47 +176,101 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             binding.btnPdfReadAloud.text = "🔊 Read"
             return
         }
-        val input = android.widget.EditText(this).apply {
-            hint = "Paste or type text from this PDF page to read aloud..."
-            minLines = 3
+
+        val pageInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            hint = "Optional: page number (1–$totalPages), leave blank for current page ${currentPageIndex + 1}"
         }
         AlertDialog.Builder(this)
             .setTitle("Auto Reader (${if (isFemaleVoice) "Female" else "Male"} • ${speeds[speedIdx]}x)")
-            .setMessage("Reading page ${currentPageIndex + 1} of ${totalPages.coerceAtLeast(1)}. Paste or enter text to read aloud:")
-            .setView(input)
-            .setPositiveButton("🔊 Start Reading") { _, _ ->
-                val text = input.text.toString().trim()
-                if (text.isNotEmpty()) {
-                    applyTtsSettings()
-                    isSpeaking = true
-                    binding.btnPdfReadAloud.text = "⏹ Stop"
-                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pdf_tts")
+            .setMessage("Reads text directly from your imported PDF. Leave blank to read Page ${currentPageIndex + 1}:")
+            .setView(pageInput)
+            .setPositiveButton("🔊 Read Now") { _, _ ->
+                val typed = pageInput.text.toString().trim().toIntOrNull()
+                val targetPage = if (typed != null && typed in 1..totalPages) typed - 1 else currentPageIndex
+                if (targetPage != currentPageIndex) {
+                    currentPageIndex = targetPage
+                    renderPage(currentPageIndex)
                 }
+                readPdfPage(uri, targetPage + 1)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
+    private fun readPdfPage(uri: Uri, oneBasedPage: Int) {
+        Toast.makeText(this, "Extracting text from page $oneBasedPage…", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val extracted = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openInputStream(uri)?.use { stream ->
+                        PDDocument.load(stream).use { doc ->
+                            val stripper = PDFTextStripper().apply {
+                                startPage = oneBasedPage
+                                endPage = oneBasedPage
+                            }
+                            stripper.getText(doc).trim()
+                        }
+                    }.orEmpty()
+                }.getOrDefault("")
+            }
+            if (extracted.isBlank()) {
+                Toast.makeText(
+                    this@PdfReaderActivity,
+                    "No selectable text on page $oneBasedPage (may be a scanned image).",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@launch
+            }
+            applyTtsSettings()
+            isSpeaking = true
+            binding.btnPdfReadAloud.text = "⏹ Stop"
+            tts?.speak(extracted, TextToSpeech.QUEUE_FLUSH, null, "pdf_tts")
+        }
+    }
+
     private fun pickAutoScrollSeconds() {
-        val labels = arrayOf("Off", "Every 3 seconds", "Every 5 seconds", "Every 10 seconds", "Every 15 seconds", "Every 30 seconds")
-        val secs = intArrayOf(0, 3, 5, 10, 15, 30)
+        val labels = arrayOf("Off", "Every 10 seconds", "Every 20 seconds", "Every 30 seconds", "Every 60 seconds", "Custom seconds...")
+        val secs = intArrayOf(0, 10, 20, 30, 60, -1)
         AlertDialog.Builder(this)
             .setTitle("Auto-Scroll Interval")
             .setItems(labels) { _, which ->
-                autoScrollSeconds = secs[which]
-                autoHandler.removeCallbacks(autoScrollRunnable)
-                if (autoScrollSeconds > 0) {
-                    binding.btnPdfAutoScroll.text = "⏱ Auto: ${autoScrollSeconds}s"
-                    autoHandler.postDelayed(autoScrollRunnable, autoScrollSeconds * 1000L)
+                val chosen = secs[which]
+                if (chosen == -1) {
+                    val input = EditText(this).apply {
+                        inputType = InputType.TYPE_CLASS_NUMBER
+                        hint = "Enter seconds (e.g. 15, 45, 90)"
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle("Custom Auto-Scroll Seconds")
+                        .setView(input)
+                        .setPositiveButton("Set") { _, _ ->
+                            val custom = input.text.toString().trim().toIntOrNull() ?: 0
+                            applyAutoScroll(custom.coerceAtLeast(1))
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
                 } else {
-                    binding.btnPdfAutoScroll.text = "⏱ Auto: Off"
+                    applyAutoScroll(chosen)
                 }
             }
             .show()
     }
 
+    private fun applyAutoScroll(seconds: Int) {
+        autoScrollSeconds = seconds
+        autoHandler.removeCallbacks(autoScrollRunnable)
+        if (autoScrollSeconds > 0) {
+            binding.btnPdfAutoScroll.text = "⏱ Auto: ${autoScrollSeconds}s"
+            autoHandler.postDelayed(autoScrollRunnable, autoScrollSeconds * 1000L)
+        } else {
+            binding.btnPdfAutoScroll.text = "⏱ Auto: Off"
+        }
+    }
+
     private fun openPdf(uri: Uri) {
         closePdf()
+        currentPdfUri = uri
         runCatching {
             fileDescriptor = contentResolver.openFileDescriptor(uri, "r")
             val fd = fileDescriptor ?: throw IllegalStateException("Cannot open PDF")
@@ -213,7 +291,8 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val renderer = pdfRenderer ?: return
         if (index !in 0 until renderer.pageCount) return
         renderer.openPage(index).use { page ->
-            val targetW = resources.displayMetrics.widthPixels.coerceAtLeast(720)
+            val scale = zoomLevels[zoomIdx]
+            val targetW = (resources.displayMetrics.widthPixels * scale).toInt().coerceAtLeast(720)
             val targetH = (targetW.toFloat() * page.height / page.width.coerceAtLeast(1)).toInt()
             val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(Color.WHITE)

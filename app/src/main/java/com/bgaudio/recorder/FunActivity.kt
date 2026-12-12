@@ -185,29 +185,52 @@ class FunActivity : AppCompatActivity() {
         }
     }
 
+    private var quizLocked = false
+
     private fun loadQuiz() {
+        quizLocked = false
         val pos = (quizIdx % quizzes.size) + 1
         val q = quizzes[quizIdx % quizzes.size]
         binding.tvQuizStats.text = "Q $pos/${quizzes.size}  •  Score: $quizScore  •  Streak: $quizStreak"
         binding.tvQuizQuestion.text = q.question
-        binding.btnOpt0.text = q.options[0]
-        binding.btnOpt1.text = q.options[1]
-        binding.btnOpt2.text = q.options[2]
-        binding.btnOpt3.text = q.options[3]
+        val opts = listOf(binding.btnOpt0, binding.btnOpt1, binding.btnOpt2, binding.btnOpt3)
+        val defaultTint = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#1E3A8A"))
+        opts.forEachIndexed { idx, btn ->
+            btn.text = q.options[idx]
+            btn.backgroundTintList = defaultTint
+            btn.isEnabled = true
+        }
     }
 
     private fun answerQuiz(chosen: Int) {
+        if (quizLocked) return
+        quizLocked = true
         val q = quizzes[quizIdx % quizzes.size]
+        val opts = listOf(binding.btnOpt0, binding.btnOpt1, binding.btnOpt2, binding.btnOpt3)
+        opts.forEach { it.isEnabled = false }
+
+        val greenTint = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#2E7D32"))
+        val redTint = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#C62828"))
+
         if (chosen == q.correctIndex) {
             quizScore += 10
             quizStreak++
-            binding.tvQuizFeedback.text = "Correct! +10 pts"
+            opts[chosen].backgroundTintList = greenTint
+            binding.tvQuizFeedback.text = "✅ Correct! +10 pts"
         } else {
             quizStreak = 0
-            binding.tvQuizFeedback.text = "Wrong! Answer: ${q.options[q.correctIndex]}"
+            opts[chosen].backgroundTintList = redTint
+            opts[q.correctIndex].backgroundTintList = greenTint
+            binding.tvQuizFeedback.text = "❌ Wrong! Correct Answer: ${q.options[q.correctIndex]}"
         }
-        quizIdx++
-        loadQuiz()
+
+        binding.tvQuizFeedback.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                quizIdx++
+                binding.tvQuizFeedback.text = ""
+                loadQuiz()
+            }
+        }, 1400L)
     }
 
     private fun loadRiddle() {
@@ -243,10 +266,12 @@ class FunActivity : AppCompatActivity() {
         val names = list.mapIndexed { i, e -> "${i + 1}. ${e.word}" }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("$levelName (${list.size} words)")
-            .setItems(names) { _, which ->
+            .setSingleChoiceItems(names, wordIdx % list.size) { dialog, which ->
                 wordIdx = which
                 loadWord()
+                dialog.dismiss()
             }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

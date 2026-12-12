@@ -51,4 +51,5 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.5.1")
     implementation("androidx.media3:media3-session:1.5.1")
     implementation("androidx.browser:browser:1.8.0")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }
