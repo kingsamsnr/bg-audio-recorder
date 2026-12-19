@@ -195,7 +195,9 @@ class AudioPlaybackService : MediaSessionService() {
             .build()
 
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(30_000, 60_000, 2_500, 5_000)
+            .setBufferDurationsMs(15_000, 50_000, 1_500, 3_000)
+            .setBackBuffer(10_000, false)
+            .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
         val player = ExoPlayer.Builder(this)
@@ -231,11 +233,18 @@ class AudioPlaybackService : MediaSessionService() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                if (player.hasNextMediaItem()) {
-                    player.seekToNextMediaItem()
-                    player.prepare()
-                    player.play()
-                }
+                val retryPosition = player.currentPosition.coerceAtLeast(0L)
+                val retryMediaItemIndex = player.currentMediaItemIndex
+                mainHandler.postDelayed({
+                    val current = exoPlayer ?: return@postDelayed
+                    if (current.currentMediaItemIndex != retryMediaItemIndex ||
+                        current.playbackState == Player.STATE_IDLE
+                    ) {
+                        current.seekTo(retryMediaItemIndex, retryPosition)
+                    }
+                    current.prepare()
+                    current.play()
+                }, 800L)
                 publishState()
             }
         })

@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
@@ -100,6 +101,16 @@
             android:label="Bible Verses" />
 
         <activity
+            android:name=".TaskPlannerActivity"
+            android:exported="false"
+            android:label="Task Planner" />
+
+        <activity
+            android:name=".QuoteActivity"
+            android:exported="false"
+            android:label="Popular Quotes" />
+
+        <activity
             android:name=".PdfReaderActivity"
             android:exported="false"
             android:label="PDF Reader" />
@@ -140,6 +151,10 @@
             android:name=".RecordingService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection|microphone" />
+
+        <receiver
+            android:name=".TaskAlarmReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

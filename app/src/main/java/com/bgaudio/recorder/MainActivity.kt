@@ -74,6 +74,12 @@ class MainActivity : AppCompatActivity() {
         binding.cardSpellRight.setOnClickListener {
             startActivity(Intent(this, SpellRightActivity::class.java))
         }
+        binding.cardTaskPlanner.setOnClickListener {
+            startActivity(Intent(this, TaskPlannerActivity::class.java))
+        }
+        binding.cardQuotes.setOnClickListener {
+            startActivity(Intent(this, QuoteActivity::class.java))
+        }
 
         binding.navAudio.setOnClickListener { openAudio() }
         binding.navVideo.setOnClickListener { openVideo() }
