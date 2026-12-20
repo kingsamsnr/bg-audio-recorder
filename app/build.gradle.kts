@@ -37,6 +37,10 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    androidResources {
+        noCompress += listOf("gz", "db")
+    }
 }
 
 dependencies {

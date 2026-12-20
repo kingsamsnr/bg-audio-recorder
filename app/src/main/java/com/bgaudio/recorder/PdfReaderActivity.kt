@@ -157,9 +157,12 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         binding.btnPdfZoom.setOnClickListener {
             zoomIdx = (zoomIdx + 1) % zoomLevels.size
-            binding.btnPdfZoom.text = "Zoom: ${zoomLevels[zoomIdx]}x"
+            val scale = zoomLevels[zoomIdx]
+            binding.btnPdfZoom.text = "Zoom: ${scale}x"
             if (isTextFitMode) {
                 updateTextFitFontSize()
+            } else if (scale >= 1.5f && totalPages > 0) {
+                toggleTextFitMode()
             } else if (totalPages > 0) {
                 renderPage(currentPageIndex)
             }
