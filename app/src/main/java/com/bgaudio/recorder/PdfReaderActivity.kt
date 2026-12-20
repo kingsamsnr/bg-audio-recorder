@@ -1,5 +1,6 @@
 package com.bgaudio.recorder
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
@@ -10,6 +11,7 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.speech.tts.TextToSpeech
 import android.text.InputType
+import android.util.Log
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -42,12 +44,21 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var currentBitmap: Bitmap? = null
     private var isTextFitMode = false
     private var extractedPdfText: String? = null
+    private var isRestoringPosition = false
+    private var shouldRestoreTextFit = false
+    private var pendingRestoreScrollY = 0
+    private var canPersistCurrentPdf = false
+
+    private val readerPreferences by lazy {
+        getSharedPreferences("pdf_reader_progress", MODE_PRIVATE)
+    }
 
     private val zoomLevels = floatArrayOf(1.0f, 1.5f, 2.0f, 2.5f)
     private var zoomIdx = 0
 
     private var autoScrollSeconds = 0
     private val autoHandler = Handler(Looper.getMainLooper())
+    private val savePositionRunnable = Runnable { saveReadingPosition() }
     private val autoScrollRunnable = object : Runnable {
         override fun run() {
             if (autoScrollSeconds > 0 && totalPages > 0) {
@@ -75,7 +86,22 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            openPdf(uri)
+            val canPersistPermission = try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                true
+            } catch (error: SecurityException) {
+                Log.w("PdfReaderActivity", "PDF provider did not grant persistent access", error)
+                Toast.makeText(
+                    this,
+                    "This PDF provider does not allow remembering the file between sessions.",
+                    Toast.LENGTH_LONG
+                ).show()
+                false
+            }
+            openPdf(uri, persistablePermission = canPersistPermission)
         }
     }
 
@@ -140,6 +166,16 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         binding.btnPdfTextFit.setOnClickListener { toggleTextFitMode() }
         binding.btnPdfReadAloud.setOnClickListener { toggleReadAloud() }
+        binding.pdfScrollView.setOnScrollChangeListener { _, _, _, _, _ ->
+            if (!isRestoringPosition && currentPdfUri != null) {
+                autoHandler.removeCallbacks(savePositionRunnable)
+                autoHandler.postDelayed(savePositionRunnable, 250)
+            }
+        }
+
+        readerPreferences.getString(KEY_PDF_URI, null)?.let { savedUri ->
+            openPdf(Uri.parse(savedUri), restoreReadingPosition = true)
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -278,11 +314,35 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun openPdf(uri: Uri) {
+    private fun openPdf(
+        uri: Uri,
+        restoreReadingPosition: Boolean = false,
+        persistablePermission: Boolean = false
+    ) {
         closePdf()
         currentPdfUri = uri
+        canPersistCurrentPdf = restoreReadingPosition || persistablePermission
+        if (!restoreReadingPosition && !canPersistCurrentPdf) {
+            readerPreferences.edit().clear().apply()
+        }
         isTextFitMode = false
         extractedPdfText = null
+        isRestoringPosition = restoreReadingPosition
+        shouldRestoreTextFit = restoreReadingPosition &&
+            readerPreferences.getBoolean(KEY_TEXT_FIT, false)
+        pendingRestoreScrollY = if (restoreReadingPosition) {
+            readerPreferences.getInt(KEY_SCROLL_Y, 0).coerceAtLeast(0)
+        } else {
+            0
+        }
+        if (restoreReadingPosition) {
+            zoomIdx = readerPreferences.getInt(KEY_ZOOM_INDEX, 0)
+                .coerceIn(zoomLevels.indices)
+            binding.btnPdfZoom.text = "Zoom: ${zoomLevels[zoomIdx]}x"
+        } else {
+            zoomIdx = 0
+            binding.btnPdfZoom.text = "Zoom: ${zoomLevels[zoomIdx]}x"
+        }
         binding.tvPdfTextPage.visibility = android.view.View.GONE
         binding.ivPdfPage.visibility = android.view.View.VISIBLE
         binding.btnPdfTextFit.text = "Text Fit"
@@ -293,13 +353,25 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val fd = fileDescriptor ?: throw IllegalStateException("Cannot open PDF")
             pdfRenderer = PdfRenderer(fd)
             totalPages = pdfRenderer?.pageCount ?: 0
-            currentPageIndex = 0
+            currentPageIndex = if (restoreReadingPosition) {
+                readerPreferences.getInt(KEY_PAGE_INDEX, 0).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+            } else {
+                0
+            }
             if (totalPages > 0) {
-                renderPage(0)
+                renderPage(currentPageIndex)
+                if (shouldRestoreTextFit) {
+                    toggleTextFitMode()
+                } else {
+                    restoreScrollPositionAfterLayout()
+                }
             } else {
                 binding.tvPdfStatus.text = "PDF has 0 pages"
+                isRestoringPosition = false
             }
         }.onFailure { err ->
+            isRestoringPosition = false
+            shouldRestoreTextFit = false
             Toast.makeText(this, "Could not open PDF: ${err.message}", Toast.LENGTH_LONG).show()
         }
     }
@@ -370,6 +442,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         binding.btnPdfTextFit.isEnabled = false
         binding.btnPdfTextFit.text = "Loading…"
+        binding.tvPdfStatus.text = "Extracting selectable text from the PDF…"
         lifecycleScope.launch {
             try {
                 val extracted = withContext(Dispatchers.IO) {
@@ -395,16 +468,21 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
                 showTextFitMode()
             } catch (error: IOException) {
+                binding.tvPdfStatus.text = "Text Fit failed: ${error.message ?: "could not read PDF text"}"
                 Toast.makeText(
                     this@PdfReaderActivity,
                     "Could not read PDF text: ${error.message ?: "unknown error"}",
                     Toast.LENGTH_LONG
                 ).show()
             } catch (error: IllegalStateException) {
+                binding.tvPdfStatus.text = error.message ?: "Text Fit is unavailable for this PDF."
                 Toast.makeText(this@PdfReaderActivity, error.message, Toast.LENGTH_LONG).show()
             } finally {
                 binding.btnPdfTextFit.isEnabled = true
                 if (!isTextFitMode) binding.btnPdfTextFit.text = "Text Fit"
+                if (isRestoringPosition && !isTextFitMode) {
+                    restoreScrollPositionAfterLayout()
+                }
             }
         }
     }
@@ -412,6 +490,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun showTextFitMode() {
         val text = extractedPdfText ?: return
         isTextFitMode = true
+        shouldRestoreTextFit = false
         autoHandler.removeCallbacks(autoScrollRunnable)
         autoScrollSeconds = 0
         binding.btnPdfAutoScroll.text = "⏱ Auto: Off"
@@ -420,7 +499,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         binding.ivPdfPage.visibility = android.view.View.GONE
         binding.tvPdfTextPage.apply {
             this.text = text
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(33, 33, 33))
             textSize = 20f * zoomLevels[zoomIdx]
             setLineSpacing(dp(6).toFloat(), 1.1f)
             setPadding(dp(20), dp(20), dp(20), dp(28))
@@ -440,9 +519,8 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             FrameLayout.LayoutParams.WRAP_CONTENT
         )
         binding.pdfHorizontalScrollView.isEnabled = false
-        binding.pdfHorizontalScrollView.scrollTo(0, 0)
         binding.tvPdfStatus.text = "Text Fit • All $totalPages pages • Scroll vertically"
-        binding.pdfScrollView.post { binding.pdfScrollView.scrollTo(0, 0) }
+        restoreScrollPositionAfterLayout()
     }
 
     private fun updateTextFitFontSize() {
@@ -451,6 +529,27 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private fun restoreScrollPositionAfterLayout() {
+        binding.pdfScrollView.post {
+            binding.pdfScrollView.scrollTo(0, pendingRestoreScrollY)
+            pendingRestoreScrollY = 0
+            isRestoringPosition = false
+            saveReadingPosition()
+        }
+    }
+
+    private fun saveReadingPosition() {
+        val uri = currentPdfUri ?: return
+        if (isRestoringPosition || !canPersistCurrentPdf) return
+        readerPreferences.edit()
+            .putString(KEY_PDF_URI, uri.toString())
+            .putInt(KEY_PAGE_INDEX, currentPageIndex)
+            .putInt(KEY_SCROLL_Y, binding.pdfScrollView.scrollY)
+            .putInt(KEY_ZOOM_INDEX, zoomIdx)
+            .putBoolean(KEY_TEXT_FIT, isTextFitMode)
+            .apply()
+    }
 
     private fun closePdf() {
         runCatching { pdfRenderer?.close() }
@@ -465,9 +564,25 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         autoHandler.removeCallbacks(autoScrollRunnable)
+        autoHandler.removeCallbacks(savePositionRunnable)
+        saveReadingPosition()
         tts?.stop()
         tts?.shutdown()
         closePdf()
         super.onDestroy()
+    }
+
+    override fun onPause() {
+        autoHandler.removeCallbacks(savePositionRunnable)
+        saveReadingPosition()
+        super.onPause()
+    }
+
+    companion object {
+        private const val KEY_PDF_URI = "last_pdf_uri"
+        private const val KEY_PAGE_INDEX = "page_index"
+        private const val KEY_SCROLL_Y = "scroll_y"
+        private const val KEY_ZOOM_INDEX = "zoom_index"
+        private const val KEY_TEXT_FIT = "text_fit"
     }
 }
