@@ -70,7 +70,7 @@ class TaskPlannerActivity : AppCompatActivity() {
         val title = TextView(this).apply {
             text = "📅 Task Planner"
             setTextColor(Color.WHITE)
-            textSize = 24f
+            textSize = 28f
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
         val add = TextView(this).apply {
@@ -78,7 +78,7 @@ class TaskPlannerActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#1565C0"))
             gravity = Gravity.CENTER
-            textSize = 16f
+            textSize = 18f
             setPadding(16, 18, 16, 18)
             setOnClickListener { showTaskEditor(null) }
         }
@@ -105,10 +105,12 @@ class TaskPlannerActivity : AppCompatActivity() {
 
         val titleInput = EditText(this).apply {
             hint = "Task title"
+            textSize = 18f
             setText(existing?.title ?: "")
         }
         val notesInput = EditText(this).apply {
             hint = "Notes"
+            textSize = 18f
             setText(existing?.notes ?: "")
         }
         val container = LinearLayout(this).apply {
@@ -221,18 +223,18 @@ class TaskPlannerActivity : AppCompatActivity() {
             val title = TextView(this).apply {
                 text = if (task.done) "✓ ${task.title}" else task.title
                 setTextColor(Color.WHITE)
-                textSize = 17f
+                textSize = 20f
                 setTypeface(null, android.graphics.Typeface.BOLD)
             }
             val due = TextView(this).apply {
                 text = format.format(Date(task.dueAtMs))
                 setTextColor(Color.parseColor("#FFE082"))
-                textSize = 12f
+                textSize = 16f
             }
             val notes = TextView(this).apply {
                 text = task.notes
                 setTextColor(Color.parseColor("#D0D8FF"))
-                textSize = 13f
+                textSize = 16f
             }
             val actions = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -242,7 +244,7 @@ class TaskPlannerActivity : AppCompatActivity() {
                 TextView(this).apply {
                     text = label
                     setTextColor(Color.parseColor("#80D8FF"))
-                    textSize = 13f
+                    textSize = 16f
                     setPadding(12, 8, 12, 8)
                     setOnClickListener { listener() }
                 }

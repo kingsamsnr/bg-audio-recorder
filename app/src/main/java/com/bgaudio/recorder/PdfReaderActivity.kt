@@ -11,6 +11,7 @@ import android.os.ParcelFileDescriptor
 import android.speech.tts.TextToSpeech
 import android.text.InputType
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -27,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.math.sqrt
 
 class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
@@ -37,9 +39,11 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var currentPageIndex = 0
     private var totalPages = 0
     private var currentBitmap: Bitmap? = null
+    private var isTextFitMode = false
+    private var extractedPdfText: String? = null
 
     private val zoomLevels = floatArrayOf(1.0f, 1.5f, 2.0f, 2.5f)
-    private var zoomIdx = 1
+    private var zoomIdx = 0
 
     private var autoScrollSeconds = 0
     private val autoHandler = Handler(Looper.getMainLooper())
@@ -127,8 +131,13 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         binding.btnPdfZoom.setOnClickListener {
             zoomIdx = (zoomIdx + 1) % zoomLevels.size
             binding.btnPdfZoom.text = "Zoom: ${zoomLevels[zoomIdx]}x"
-            if (totalPages > 0) renderPage(currentPageIndex)
+            if (isTextFitMode) {
+                updateTextFitFontSize()
+            } else if (totalPages > 0) {
+                renderPage(currentPageIndex)
+            }
         }
+        binding.btnPdfTextFit.setOnClickListener { toggleTextFitMode() }
         binding.btnPdfReadAloud.setOnClickListener { toggleReadAloud() }
     }
 
@@ -190,7 +199,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val targetPage = if (typed != null && typed in 1..totalPages) typed - 1 else currentPageIndex
                 if (targetPage != currentPageIndex) {
                     currentPageIndex = targetPage
-                    renderPage(currentPageIndex)
+                    if (!isTextFitMode) renderPage(currentPageIndex)
                 }
                 readPdfPage(uri, targetPage + 1)
             }
@@ -271,6 +280,13 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun openPdf(uri: Uri) {
         closePdf()
         currentPdfUri = uri
+        isTextFitMode = false
+        extractedPdfText = null
+        binding.tvPdfTextPage.visibility = android.view.View.GONE
+        binding.ivPdfPage.visibility = android.view.View.VISIBLE
+        binding.btnPdfTextFit.text = "Text Fit"
+        binding.pdfPageNavigation.visibility = android.view.View.VISIBLE
+        binding.pdfHorizontalScrollView.isEnabled = true
         runCatching {
             fileDescriptor = contentResolver.openFileDescriptor(uri, "r")
             val fd = fileDescriptor ?: throw IllegalStateException("Cannot open PDF")
@@ -292,25 +308,148 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (index !in 0 until renderer.pageCount) return
         renderer.openPage(index).use { page ->
             val scale = zoomLevels[zoomIdx]
-            val fittedWidth = binding.pdfScrollView.width
+            val fittedWidth = binding.pdfHorizontalScrollView.width
                 .takeIf { it > 0 }
                 ?: resources.displayMetrics.widthPixels
-            val targetW = (fittedWidth * scale).toInt().coerceAtLeast(720)
+            val targetW = (fittedWidth * scale).toInt()
+                .coerceAtLeast(fittedWidth)
+                .coerceAtMost(3200.coerceAtLeast(fittedWidth))
             val targetH = (targetW.toFloat() * page.height / page.width.coerceAtLeast(1)).toInt()
-            val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+            val pixelCount = targetW.toLong() * targetH.toLong()
+            val renderScale = if (pixelCount > 12_000_000L) {
+                sqrt(12_000_000.0 / pixelCount.toDouble()).toFloat()
+            } else {
+                1f
+            }
+            val bitmapW = (targetW * renderScale).toInt().coerceAtLeast(1)
+            val bitmapH = (targetH * renderScale).toInt().coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(bitmapW, bitmapH, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(Color.WHITE)
             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             currentBitmap?.recycle()
             currentBitmap = bmp
+            binding.ivPdfPage.visibility = android.view.View.VISIBLE
+            binding.tvPdfTextPage.visibility = android.view.View.GONE
+            binding.pdfHorizontalScrollView.isEnabled = true
             binding.ivPdfPage.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            binding.ivPdfPage.layoutParams = binding.ivPdfPage.layoutParams.apply {
-                width = binding.pdfScrollView.width
+            binding.ivPdfPage.layoutParams = FrameLayout.LayoutParams(targetW, targetH)
+            binding.pdfPageContainer.layoutParams = binding.pdfPageContainer.layoutParams.apply {
+                width = targetW
+                height = targetH
             }
             binding.ivPdfPage.setImageBitmap(bmp)
             binding.pdfScrollView.scrollTo(0, 0)
+            binding.pdfHorizontalScrollView.scrollTo(0, 0)
             binding.tvPdfStatus.text = "Page ${index + 1} of $totalPages"
         }
     }
+
+    private fun toggleTextFitMode() {
+        if (isTextFitMode) {
+            isTextFitMode = false
+            binding.btnPdfTextFit.text = "Text Fit"
+            binding.pdfPageNavigation.visibility = android.view.View.VISIBLE
+            binding.ivPdfPage.visibility = android.view.View.VISIBLE
+            binding.tvPdfTextPage.visibility = android.view.View.GONE
+            binding.pdfHorizontalScrollView.isEnabled = true
+            renderPage(currentPageIndex)
+            return
+        }
+
+        val uri = currentPdfUri
+        if (uri == null || totalPages == 0) {
+            Toast.makeText(this, "Please import a PDF first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val cachedText = extractedPdfText
+        if (cachedText != null) {
+            showTextFitMode()
+            return
+        }
+
+        binding.btnPdfTextFit.isEnabled = false
+        binding.btnPdfTextFit.text = "Loading…"
+        lifecycleScope.launch {
+            try {
+                val extracted = withContext(Dispatchers.IO) {
+                    val stream = contentResolver.openInputStream(uri)
+                        ?: throw IOException("Could not read the selected PDF.")
+                    stream.use {
+                        PDDocument.load(it).use { document ->
+                            PDFTextStripper().apply {
+                                sortByPosition = true
+                                pageStart = "\n\n"
+                                pageEnd = "\n\n"
+                            }.getText(document).trim()
+                        }
+                    }
+                }
+                if (uri != currentPdfUri) return@launch
+                extractedPdfText = extracted
+                if (extractedPdfText.isNullOrBlank()) {
+                    extractedPdfText = null
+                    throw IllegalStateException(
+                        "This PDF has no selectable text. Scanned pages cannot be reflowed; use page zoom instead."
+                    )
+                }
+                showTextFitMode()
+            } catch (error: IOException) {
+                Toast.makeText(
+                    this@PdfReaderActivity,
+                    "Could not read PDF text: ${error.message ?: "unknown error"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            } catch (error: IllegalStateException) {
+                Toast.makeText(this@PdfReaderActivity, error.message, Toast.LENGTH_LONG).show()
+            } finally {
+                binding.btnPdfTextFit.isEnabled = true
+                if (!isTextFitMode) binding.btnPdfTextFit.text = "Text Fit"
+            }
+        }
+    }
+
+    private fun showTextFitMode() {
+        val text = extractedPdfText ?: return
+        isTextFitMode = true
+        autoHandler.removeCallbacks(autoScrollRunnable)
+        autoScrollSeconds = 0
+        binding.btnPdfAutoScroll.text = "⏱ Auto: Off"
+        binding.btnPdfTextFit.text = "Page View"
+        binding.pdfPageNavigation.visibility = android.view.View.GONE
+        binding.ivPdfPage.visibility = android.view.View.GONE
+        binding.tvPdfTextPage.apply {
+            this.text = text
+            setTextColor(Color.WHITE)
+            textSize = 20f * zoomLevels[zoomIdx]
+            setLineSpacing(dp(6).toFloat(), 1.1f)
+            setPadding(dp(20), dp(20), dp(20), dp(28))
+            setTextIsSelectable(true)
+            visibility = android.view.View.VISIBLE
+            layoutParams = FrameLayout.LayoutParams(
+                binding.pdfScrollView.width
+                    .takeIf { it > 0 }
+                    ?: resources.displayMetrics.widthPixels,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        binding.pdfPageContainer.layoutParams = FrameLayout.LayoutParams(
+            binding.pdfScrollView.width
+                .takeIf { it > 0 }
+                ?: resources.displayMetrics.widthPixels,
+            FrameLayout.LayoutParams.WRAP_CONTENT
+        )
+        binding.pdfHorizontalScrollView.isEnabled = false
+        binding.pdfHorizontalScrollView.scrollTo(0, 0)
+        binding.tvPdfStatus.text = "Text Fit • All $totalPages pages • Scroll vertically"
+        binding.pdfScrollView.post { binding.pdfScrollView.scrollTo(0, 0) }
+    }
+
+    private fun updateTextFitFontSize() {
+        binding.tvPdfTextPage.textSize = 20f * zoomLevels[zoomIdx]
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun closePdf() {
         runCatching { pdfRenderer?.close() }
@@ -319,6 +458,8 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fileDescriptor = null
         currentBitmap?.recycle()
         currentBitmap = null
+        totalPages = 0
+        currentPageIndex = 0
     }
 
     override fun onDestroy() {

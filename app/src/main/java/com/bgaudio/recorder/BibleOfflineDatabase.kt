@@ -2,38 +2,103 @@ package com.bgaudio.recorder
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import java.io.File
+import java.io.IOException
 import java.io.FileOutputStream
 import java.util.zip.GZIPInputStream
 
 object BibleOfflineDatabase {
     private const val DATABASE_NAME = "bible_offline.db"
+    private val translationIds = listOf("eng_kjv", "ENGWEBP", "eng_bbe", "yor_bib")
 
     @Synchronized
     fun open(context: Context): SQLiteDatabase {
         val databaseFile = context.getDatabasePath(DATABASE_NAME)
-        if (!databaseFile.exists()) {
-            databaseFile.parentFile?.mkdirs()
-            val temporaryFile = File(databaseFile.parentFile, "$DATABASE_NAME.tmp")
+        if (databaseFile.exists()) {
             try {
-                context.assets.open("bible_offline.db.gz").use { asset ->
-                    GZIPInputStream(asset).use { compressed ->
-                        FileOutputStream(temporaryFile).use { output ->
-                            compressed.copyTo(output)
-                        }
-                    }
+                return openVerified(databaseFile)
+            } catch (error: SQLiteException) {
+                if (!databaseFile.delete()) {
+                    throw IOException("The saved offline Bible is invalid and could not be replaced.", error)
                 }
-                if (!temporaryFile.renameTo(databaseFile)) {
-                    throw IllegalStateException("Could not install the offline Bible database.")
-                }
-            } finally {
-                temporaryFile.delete()
             }
         }
-        return SQLiteDatabase.openDatabase(
+
+        installBundledDatabase(context, databaseFile)
+        return try {
+            openVerified(databaseFile)
+        } catch (error: SQLiteException) {
+            databaseFile.delete()
+            throw IOException("The bundled offline Bible database is invalid.", error)
+        }
+    }
+
+    private fun openVerified(databaseFile: File): SQLiteDatabase {
+        val database = SQLiteDatabase.openDatabase(
             databaseFile.absolutePath,
             null,
             SQLiteDatabase.OPEN_READONLY
         )
+        try {
+            validate(database)
+            return database
+        } catch (error: SQLiteException) {
+            database.close()
+            throw error
+        }
+    }
+
+    private fun validate(database: SQLiteDatabase) {
+        val translationCount = database.rawQuery(
+            "SELECT COUNT(*) FROM translation WHERE id IN (${translationIds.joinToString { "?" }})",
+            translationIds.toTypedArray()
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) 0 else cursor.getInt(0)
+        }
+        if (translationCount != translationIds.size) {
+            throw SQLiteException("The offline Bible is missing one or more translations.")
+        }
+
+        translationIds.forEach { translationId ->
+            val bookCount = database.rawQuery(
+                "SELECT COUNT(*) FROM book WHERE translation_id=?",
+                arrayOf(translationId)
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) 0 else cursor.getInt(0)
+            }
+            val verseCount = database.rawQuery(
+                "SELECT COUNT(*) FROM verse WHERE translation_id=?",
+                arrayOf(translationId)
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) 0 else cursor.getInt(0)
+            }
+            if (bookCount != 66 || verseCount < 30_000) {
+                throw SQLiteException("The offline Bible data for $translationId is incomplete.")
+            }
+        }
+    }
+
+    private fun installBundledDatabase(context: Context, databaseFile: File) {
+        val parent = databaseFile.parentFile
+            ?: throw IOException("Could not locate the app database directory.")
+        if (!parent.exists() && !parent.mkdirs()) {
+            throw IOException("Could not create the app database directory.")
+        }
+        val temporaryFile = File(parent, "$DATABASE_NAME.tmp")
+        try {
+            context.assets.open("bible_offline.db.gz").use { asset ->
+                GZIPInputStream(asset).use { compressed ->
+                    FileOutputStream(temporaryFile).use { output ->
+                        compressed.copyTo(output)
+                    }
+                }
+            }
+            if (!temporaryFile.renameTo(databaseFile)) {
+                throw IOException("Could not install the offline Bible database.")
+            }
+        } finally {
+            temporaryFile.delete()
+        }
     }
 }

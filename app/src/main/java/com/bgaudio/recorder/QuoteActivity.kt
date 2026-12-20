@@ -94,7 +94,7 @@ class QuoteActivity : AppCompatActivity() {
                 text = "${if (expanded) "▾" else "▸"}  ${topic.emoji} ${topic.title}  (${topic.quotes.size})"
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor(colors[topicIndex % colors.size]))
-                textSize = 16f
+                textSize = 18f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setPadding(14, 14, 14, 14)
                 isClickable = true
@@ -119,12 +119,13 @@ class QuoteActivity : AppCompatActivity() {
                 card.addView(TextView(this).apply {
                     text = "\"${quote.text}\""
                     setTextColor(Color.WHITE)
-                    textSize = 16f
+                    textSize = 24f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
                 })
                 card.addView(TextView(this).apply {
                     text = "— ${quote.author}"
                     setTextColor(Color.parseColor("#FFE082"))
-                    textSize = 13f
+                    textSize = 18f
                     setPadding(0, 8, 0, 0)
                 })
                 val params = LinearLayout.LayoutParams(

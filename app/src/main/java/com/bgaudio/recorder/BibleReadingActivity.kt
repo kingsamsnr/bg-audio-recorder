@@ -1,6 +1,7 @@
 package com.bgaudio.recorder
 
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.graphics.Color
 import android.os.Bundle
 import android.text.SpannableStringBuilder
@@ -40,6 +41,8 @@ class BibleReadingActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private var database: SQLiteDatabase? = null
+    private var databaseLoading = false
+    private var pendingDatabaseAction: (() -> Unit)? = null
     private var books: List<OfflineBook> = emptyList()
     private var translationId = "eng_kjv"
     private var activeBookIndex = -1
@@ -58,6 +61,7 @@ class BibleReadingActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         translationId = getSharedPreferences("bible_reading_plans", MODE_PRIVATE)
             .getString("translation", "eng_kjv") ?: "eng_kjv"
+        if (translationId !in translationIds) translationId = "eng_kjv"
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(17, 24, 49))
@@ -85,23 +89,43 @@ class BibleReadingActivity : AppCompatActivity() {
         ))
 
         renderHome()
+        loadOfflineBible()
+    }
+
+    private fun loadOfflineBible() {
+        if (databaseLoading) return
+        databaseLoading = true
         lifecycleScope.launch {
+            var loaded: SQLiteDatabase? = null
             try {
-                val loaded = withContext(Dispatchers.IO) {
+                loaded = withContext(Dispatchers.IO) {
                     BibleOfflineDatabase.open(applicationContext)
                 }
                 database = loaded
                 books = queryBooks()
+                if (books.size != 66) {
+                    throw SQLiteException("The selected offline Bible version is incomplete.")
+                }
+                databaseLoading = false
                 renderHome()
+                val pendingAction = pendingDatabaseAction
+                pendingDatabaseAction = null
+                pendingAction?.invoke()
             } catch (error: IOException) {
+                loaded?.close()
+                database = null
+                databaseLoading = false
                 showDatabaseError(error)
-                return@launch
             } catch (error: android.database.SQLException) {
+                loaded?.close()
+                database = null
+                databaseLoading = false
                 showDatabaseError(error)
-                return@launch
             } catch (error: IllegalStateException) {
+                loaded?.close()
+                database = null
+                databaseLoading = false
                 showDatabaseError(error)
-                return@launch
             }
         }
     }
@@ -113,16 +137,22 @@ class BibleReadingActivity : AppCompatActivity() {
 
     private fun requireDatabase(): Boolean {
         if (database != null) return true
-        Toast.makeText(this, "Preparing the offline Bible. Please try again shortly.", Toast.LENGTH_SHORT).show()
+        val message = if (databaseLoading) {
+            "The offline Bible is still opening. Please wait a moment."
+        } else {
+            "The offline Bible did not open. Close this screen and reopen it to retry."
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         return false
     }
 
     private fun showDatabaseError(error: Exception) {
-        Toast.makeText(
-            this,
-            "Could not open the offline Bible: ${error.message ?: "unknown error"}",
-            Toast.LENGTH_LONG
-        ).show()
+        AlertDialog.Builder(this)
+            .setTitle("Could not open the offline Bible")
+            .setMessage(error.message ?: "An unknown error occurred while opening the bundled Bible.")
+            .setPositiveButton("Retry") { _, _ -> loadOfflineBible() }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -148,10 +178,15 @@ class BibleReadingActivity : AppCompatActivity() {
         content.removeAllViews()
         addTitle("📚 Bible Reading")
         addText("Read without internet. Choose a Bible version, read any chapter, or follow a tickable plan.")
-        addMenuCard("📖 Full Bible", "All 66 books, four offline versions") { renderBooks() }
-        addMenuCard("📆 Bible in 1 Year", "365 daily readings • progress saved") { renderPlan(false) }
+        if (databaseLoading) addText("Preparing the verified offline Bible database…")
+        addMenuCard("📖 Full Bible", "All 66 books, four offline versions") {
+            runWhenDatabaseReady { renderBooks() }
+        }
+        addMenuCard("📆 Bible in 1 Year", "365 daily readings • progress saved") {
+            runWhenDatabaseReady { renderPlan(false) }
+        }
         addMenuCard("⏱️ New Testament in 30 Days", "Complete all 260 chapters • progress saved") {
-            renderPlan(true)
+            runWhenDatabaseReady { renderPlan(true) }
         }
         addText("Yoruba Bible (OYCB) © 2009, 2017 Biblica, Inc. The original work is available for free at www.biblica.com and open.bible. Used under CC BY-SA 4.0. This offline edition includes chapter indexing and red-letter display metadata; the text is unchanged.")
         addAction("Sources and translation licenses") {
@@ -171,6 +206,17 @@ class BibleReadingActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    private fun runWhenDatabaseReady(action: () -> Unit) {
+        if (database != null) {
+            action()
+        } else if (databaseLoading) {
+            pendingDatabaseAction = action
+            Toast.makeText(this, "Opening the offline Bible. This menu will appear when it is ready.", Toast.LENGTH_SHORT).show()
+        } else {
+            requireDatabase()
         }
     }
 
@@ -261,7 +307,7 @@ class BibleReadingActivity : AppCompatActivity() {
             content.addView(TextView(this).apply {
                 text = chapterText
                 setTextColor(Color.WHITE)
-                textSize = 19f
+                textSize = 21f
                 setLineSpacing(dp(4).toFloat(), 1f)
                 setPadding(dp(8), dp(12), dp(8), dp(24))
             })
@@ -320,7 +366,7 @@ class BibleReadingActivity : AppCompatActivity() {
             val text = TextView(this).apply {
                 this.text = "Day ${day + 1}\n$range"
                 setTextColor(Color.WHITE)
-                textSize = 14f
+                textSize = 16f
             }
             row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(actionView("Read") { chooseChapter(books.indexOfFirst { it.id == first.first }, first.second) })
@@ -381,7 +427,7 @@ class BibleReadingActivity : AppCompatActivity() {
         content.addView(TextView(this).apply {
             this.text = text
             setTextColor(Color.WHITE)
-            textSize = 23f
+            textSize = 25f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(0, dp(8), 0, dp(8))
         })
@@ -391,7 +437,7 @@ class BibleReadingActivity : AppCompatActivity() {
         content.addView(TextView(this).apply {
             this.text = text
             setTextColor(if (accent) Color.rgb(255, 224, 130) else Color.rgb(210, 216, 255))
-            textSize = if (accent) 15f else 13f
+            textSize = if (accent) 17f else 16f
             if (accent) setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(dp(4), dp(8), dp(4), dp(8))
         })
@@ -410,14 +456,14 @@ class BibleReadingActivity : AppCompatActivity() {
         card.addView(TextView(this).apply {
             text = title
             setTextColor(Color.WHITE)
-            textSize = 18f
+            textSize = 20f
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
         })
         card.addView(TextView(this).apply {
             text = subtitle
             setTextColor(Color.rgb(210, 216, 255))
-            textSize = 13f
+            textSize = 15f
             gravity = Gravity.CENTER
             setPadding(0, dp(6), 0, 0)
         })
@@ -444,7 +490,7 @@ class BibleReadingActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(35, 76, 130))
             gravity = Gravity.CENTER
-            textSize = 14f
+            textSize = 16f
             setPadding(dp(12), dp(12), dp(12), dp(12))
             isClickable = true
             isFocusable = true

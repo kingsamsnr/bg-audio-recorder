@@ -1,8 +1,13 @@
 package com.bgaudio.recorder
 
 import android.content.Intent
+import android.database.SQLException
 import android.graphics.Color
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -14,13 +19,29 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import com.bgaudio.recorder.databinding.ActivityBibleBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 class BibleActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityBibleBinding
     private var currentTopic: BibleTopic? = null
     private var verseIdx = 0
+    private var warfareLoadId = 0
+    private val referencePattern =
+        Regex("""^(.+?)\s+(\d+)(?::(\d+)(?:[-–—](\d+))?)?$""")
+
+    private data class WarfarePassageText(val reference: String, val text: String)
+    private data class WarfareGroupText(
+        val title: String,
+        val passages: List<WarfarePassageText>,
+        val declaration: String? = null
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityBibleBinding.inflate(layoutInflater)
@@ -100,6 +121,7 @@ class BibleActivity : AppCompatActivity() {
     }
 
     private fun showTopicLobby() {
+        warfareLoadId++
         binding.bibleReaderContainer.visibility = View.GONE
         binding.bibleTopicLobby.visibility = View.VISIBLE
         buildTopicGrid("")
@@ -185,14 +207,14 @@ class BibleActivity : AppCompatActivity() {
                     val tvTitle = TextView(this).apply {
                         text = topic.title
                         setTextColor(Color.WHITE)
-                        textSize = 14f
+                        textSize = 16f
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         gravity = Gravity.CENTER
                     }
                     val tvCount = TextView(this).apply {
                         text = "${topic.verses.size} verses"
                         setTextColor(Color.parseColor("#FFE082"))
-                        textSize = 11f
+                        textSize = 13f
                         gravity = Gravity.CENTER
                     }
 
@@ -233,14 +255,14 @@ class BibleActivity : AppCompatActivity() {
         card.addView(TextView(this).apply {
             text = title
             setTextColor(Color.WHITE)
-            textSize = 16f
+            textSize = 18f
             gravity = Gravity.CENTER
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
         card.addView(TextView(this).apply {
             text = subtitle
             setTextColor(Color.parseColor("#E3F2FD"))
-            textSize = 12f
+            textSize = 14f
             gravity = Gravity.CENTER
             setPadding(0, (5 * dp).toInt(), 0, 0)
         })
@@ -248,56 +270,211 @@ class BibleActivity : AppCompatActivity() {
     }
 
     private fun openPrayerManual() {
+        val requestId = ++warfareLoadId
         binding.bibleTopicGrid.removeAllViews()
-        val sections = mutableListOf<PrayerSection>()
-        sections += WarManualBank.morningDeclarations
-        sections += WarManualBank.nightDeclarations
-        sections += WarManualBank.specialPrayers
-        sections.forEach { section ->
+        val back = TextView(this).apply {
+            text = "← Bible Topics"
+            setTextColor(Color.parseColor("#80D8FF"))
+            textSize = 17f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(12, 14, 12, 14)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showTopicLobby() }
+        }
+        binding.bibleTopicGrid.addView(back)
+        val loading = TextView(this).apply {
+            text = "Loading full scripture passages from the offline King James Version…"
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            setPadding(12, 16, 12, 16)
+        }
+        binding.bibleTopicGrid.addView(loading)
+        lifecycleScope.launch {
+            try {
+                val groups = withContext(Dispatchers.IO) { loadWarfarePassages() }
+                if (requestId == warfareLoadId && !isFinishing) {
+                    renderWarfarePassages(groups)
+                }
+            } catch (error: IOException) {
+                if (requestId == warfareLoadId && !isFinishing) {
+                    showWarfareLoadError(error)
+                }
+            } catch (error: SQLException) {
+                if (requestId == warfareLoadId && !isFinishing) {
+                    showWarfareLoadError(error)
+                }
+            } catch (error: IllegalStateException) {
+                if (requestId == warfareLoadId && !isFinishing) {
+                    showWarfareLoadError(error)
+                }
+            }
+        }
+    }
+
+    private fun loadWarfarePassages(): List<WarfareGroupText> {
+        val database = BibleOfflineDatabase.open(applicationContext)
+        try {
+            val bookIds = mutableMapOf<String, String>()
+            database.rawQuery(
+                "SELECT id, name FROM book WHERE translation_id=? ORDER BY book_order",
+                arrayOf("eng_kjv")
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    bookIds[normalizeBookName(cursor.getString(1))] = cursor.getString(0)
+                }
+            }
+
+            fun loadReference(reference: String): WarfarePassageText {
+                val match = referencePattern.matchEntire(reference)
+                    ?: throw IllegalStateException("Could not read scripture reference: $reference")
+                val bookName = normalizeBookName(match.groupValues[1])
+                val bookId = bookIds[bookName]
+                    ?: throw IllegalStateException("Book not found for scripture reference: $reference")
+                val chapter = match.groupValues[2].toInt()
+                val startVerse = match.groupValues[3].toIntOrNull() ?: 1
+                val endVerse = match.groupValues[4].toIntOrNull()
+                    ?: if (match.groupValues[3].isEmpty()) Int.MAX_VALUE else startVerse
+                val text = mutableListOf<String>()
+                database.rawQuery(
+                    "SELECT verse, text FROM verse WHERE translation_id=? AND book_id=? AND chapter=? AND verse BETWEEN ? AND ? ORDER BY verse",
+                    arrayOf("eng_kjv", bookId, chapter.toString(), startVerse.toString(), endVerse.toString())
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        text += "${cursor.getInt(0)}. ${cursor.getString(1)}"
+                    }
+                }
+                if (text.isEmpty()) {
+                    throw IllegalStateException("No offline verse text found for $reference")
+                }
+                return WarfarePassageText(reference, text.joinToString("\n"))
+            }
+
+            val declarations = listOf(
+                "Morning Declarations" to WarManualBank.morningDeclarations,
+                "Night Declarations" to WarManualBank.nightDeclarations,
+                "Special Prayers" to WarManualBank.specialPrayers
+            ).flatMap { (category, sections) ->
+                sections.map { section ->
+                    WarfareGroupText(
+                        "$category • ${section.title}",
+                        section.scripture.split(';').map { loadReference(it.trim()) },
+                        section.text
+                    )
+                }
+            }
+            val scriptures = WarScriptureBank.groups.map { group ->
+                WarfareGroupText(
+                    group.title,
+                    group.references.map { loadReference(it) }
+                )
+            }
+            return declarations + scriptures
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun normalizeBookName(name: String): String {
+        val normalized = name.trim().replace(Regex("""\s+"""), " ").lowercase()
+        return if (normalized == "psalm") "psalms" else normalized
+    }
+
+    private fun renderWarfarePassages(groups: List<WarfareGroupText>) {
+        binding.bibleTopicGrid.removeAllViews()
+        val back = TextView(this).apply {
+            text = "← Bible Topics"
+            setTextColor(Color.parseColor("#80D8FF"))
+            textSize = 17f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(12, 14, 12, 14)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showTopicLobby() }
+        }
+        binding.bibleTopicGrid.addView(back)
+        val source = TextView(this).apply {
+            text = "Full verse text • Offline King James Version"
+            setTextColor(Color.parseColor("#FFE082"))
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(12, 8, 12, 12)
+        }
+        binding.bibleTopicGrid.addView(source)
+        groups.forEach { group ->
+            val heading = TextView(this).apply {
+                text = group.title
+                setTextColor(Color.parseColor("#FFE082"))
+                textSize = 19f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(10, 20, 10, 10)
+            }
+            binding.bibleTopicGrid.addView(heading)
+            val passageText = SpannableStringBuilder()
+            group.passages.forEachIndexed { index, passage ->
+                val referenceStart = passageText.length
+                passageText.append("${passage.reference}\n")
+                passageText.setSpan(
+                    ForegroundColorSpan(Color.parseColor("#FFE082")),
+                    referenceStart,
+                    passageText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                passageText.setSpan(
+                    StyleSpan(android.graphics.Typeface.BOLD),
+                    referenceStart,
+                    passageText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                passageText.append(passage.text)
+                if (index != group.passages.lastIndex) passageText.append("\n\n")
+            }
+            group.declaration?.let {
+                passageText.append("\n\n").append(it)
+            }
             val card = TextView(this).apply {
-                text = "${section.title}\n${section.scripture}\n\n${section.text}"
+                text = passageText
                 setTextColor(Color.WHITE)
-                setBackgroundColor(Color.parseColor("#CC4A148C"))
-                textSize = 14f
+                setBackgroundColor(Color.parseColor("#38202020"))
+                textSize = 18f
+                setLineSpacing((4 * resources.displayMetrics.density), 1f)
                 setPadding(16, 16, 16, 16)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(6, 6, 6, 6) }
+                ).apply { setMargins(6, 0, 6, 12) }
             }
             binding.bibleTopicGrid.addView(card)
-        }
-        WarScriptureBank.groups.forEach { group ->
-            val heading = TextView(this).apply {
-                text = group.title
-                setTextColor(Color.parseColor("#FFE082"))
-                textSize = 16f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(10, 18, 10, 8)
-            }
-            binding.bibleTopicGrid.addView(heading)
-            val refs = TextView(this).apply {
-                text = group.references.joinToString("\n") { "• $it" }
-                setTextColor(Color.WHITE)
-                setBackgroundColor(Color.parseColor("#38202020"))
-                textSize = 14f
-                setPadding(16, 14, 16, 14)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(6, 0, 6, 8) }
-            }
-            binding.bibleTopicGrid.addView(refs)
         }
         binding.bibleTopicGrid.addView(TextView(this).apply {
             text = "MY COVENANT DECLARATION OF VICTORY\n\nI belong to God, and my life is in His hands. The Lord is my refuge, my fortress, my shield and my defender. No weapon formed against me shall prosper. Every tongue that rises against me in judgment shall be answered by truth. When I pass through the waters, He will be with me. When I walk through the fire, I shall not be consumed. When I fall, I shall arise. I am more than a conqueror through Jesus Christ."
             setTextColor(Color.parseColor("#FFE082"))
+            textSize = 19f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(16, 20, 16, 20)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(6, 6, 6, 6) }
+        })
+    }
+
+    private fun showWarfareLoadError(error: Exception) {
+        binding.bibleTopicGrid.removeAllViews()
+        binding.bibleTopicGrid.addView(TextView(this).apply {
+            text = "Could not load full offline warfare scripture text: ${error.message ?: "unknown error"}"
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            setPadding(16, 18, 16, 18)
+        })
+        binding.bibleTopicGrid.addView(TextView(this).apply {
+            text = "← Bible Topics"
+            setTextColor(Color.parseColor("#80D8FF"))
+            textSize = 17f
+            setPadding(12, 14, 12, 14)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showTopicLobby() }
         })
     }
 
