@@ -27,15 +27,6 @@ object WarManualBank {
         PrayerSection("My testimony shall be victory", "Psalm 40:1–3; Romans 8:28–39; 2 Corinthians 2:14",
             "I thank You for bringing me through every season. I am more than a conqueror through Christ.")
     )
-    val sevenDay = listOf(
-        "Day 1 — Divine protection: Psalm 91; Psalm 121; Proverbs 18:10.",
-        "Day 2 — Victory over opposition: Isaiah 54:17; Psalm 33:10–11.",
-        "Day 3 — Wisdom and direction: Proverbs 3:5–6; Psalm 32:8.",
-        "Day 4 — Family and household: Joshua 24:15; Psalm 91; Psalm 121.",
-        "Day 5 — Restoration: Joel 2:25–27; Psalm 126.",
-        "Day 6 — Spiritual strength: Ephesians 6:10–18; James 4:7.",
-        "Day 7 — Thanksgiving and testimony: Psalm 103; Psalm 118; 1 Thessalonians 5:18."
-    )
     val specialPrayers = listOf(
         PrayerSection("People plotting against you", "Psalm 2; Psalm 21:11; Isaiah 8:9–10",
             "Father, frustrate every wicked plan and let Your righteous purpose stand."),

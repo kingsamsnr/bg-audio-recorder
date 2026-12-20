@@ -65,6 +65,9 @@ class MainActivity : AppCompatActivity() {
         binding.cardBibleVerses.setOnClickListener {
             startActivity(Intent(this, BibleActivity::class.java))
         }
+        binding.cardBibleReading.setOnClickListener {
+            startActivity(Intent(this, BibleReadingActivity::class.java))
+        }
         binding.cardPdfReader.setOnClickListener {
             startActivity(Intent(this, PdfReaderActivity::class.java))
         }

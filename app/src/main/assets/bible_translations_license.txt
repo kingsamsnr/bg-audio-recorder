@@ -1,0 +1,20 @@
+Offline Bible text sources and licenses
+
+King James Version (eng_kjv)
+Public domain. Source: eBible.org, https://ebible.org/Scriptures/details.php?id=eng-kjv2006
+
+World English Bible (ENGWEBP)
+Public domain. Source: eBible.org, https://ebible.org/Scriptures/details.php?id=engwebp
+
+Bible in Basic English (eng_bbe)
+Public domain. Source: eBible.org, https://ebible.org/Scriptures/details.php?id=engBBE
+
+Yoruba Bible (OYCB; yor_bib)
+Copyright © 2009, 2017 by Biblica, Inc.
+The original work by Biblica, Inc. is available for free at www.biblica.com and open.bible.
+This translation is made available under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+This offline edition includes a local chapter/verse database and red-letter presentation metadata.
+The Yoruba verse text is unchanged. The Yoruba text and its adapted database data are made
+available under CC BY-SA 4.0.

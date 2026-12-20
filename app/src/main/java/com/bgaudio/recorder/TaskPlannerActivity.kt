@@ -1,13 +1,17 @@
 package com.bgaudio.recorder
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.DatePickerDialog
-import android.app.PendingIntent
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Build
+import android.provider.Settings
+import android.net.Uri
 import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -15,6 +19,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.text.SimpleDateFormat
@@ -26,6 +31,18 @@ class TaskPlannerActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var list: LinearLayout
     private var tasks = mutableListOf<PlannerTask>()
+    private var showedExactAlarmPrompt = false
+    private val notificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            Toast.makeText(
+                this,
+                "Enable notifications so task alarms can ring and appear on your device.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +61,11 @@ class TaskPlannerActivity : AppCompatActivity() {
             insets
         }
         supportActionBar?.title = "Task Planner & Alarms"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
 
         val title = TextView(this).apply {
             text = "📅 Task Planner"
@@ -80,6 +102,7 @@ class TaskPlannerActivity : AppCompatActivity() {
             if (existing != null) timeInMillis = existing.dueAtMs
             add(Calendar.MINUTE, if (existing == null) 30 else 0)
         }
+
         val titleInput = EditText(this).apply {
             hint = "Task title"
             setText(existing?.title ?: "")
@@ -122,7 +145,7 @@ class TaskPlannerActivity : AppCompatActivity() {
                         }
                         tasks.sortByDescending { it.dueAtMs }
                         TaskStore.save(this, tasks)
-                        scheduleAlarm(task)
+                        if (!task.done) scheduleAlarm(task) else cancelAlarm(task)
                         render()
                     }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), false).show()
                 }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
@@ -131,22 +154,41 @@ class TaskPlannerActivity : AppCompatActivity() {
             .show()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!::list.isInitialized) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (am.canScheduleExactAlarms()) {
+            TaskStore.load(this)
+                .filter { !it.done && it.dueAtMs > System.currentTimeMillis() }
+                .forEach { scheduleAlarm(it) }
+        }
+    }
+
     private fun scheduleAlarm(task: PlannerTask) {
         val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent = Intent(this, TaskAlarmReceiver::class.java).apply {
-            putExtra("task_id", task.id)
-            putExtra("task_title", task.title)
-        }
-        val pi = PendingIntent.getBroadcast(
-            this,
-            task.id.toInt(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pi = TaskAlarmReceiver.taskPendingIntent(this, task.id, task.title)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
             !am.canScheduleExactAlarms()
         ) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, task.dueAtMs, pi)
+            if (!showedExactAlarmPrompt) {
+                showedExactAlarmPrompt = true
+                AlertDialog.Builder(this)
+                    .setTitle("Improve reminder timing")
+                    .setMessage("A reminder is set, but Android may delay it. Allow exact alarms for reminders to ring closer to the selected time.")
+                    .setPositiveButton("Open alarm settings") { _, _ ->
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:$packageName")
+                            )
+                        )
+                    }
+                    .setNegativeButton("Keep flexible reminders", null)
+                    .show()
+            }
         } else {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, task.dueAtMs, pi)
         }
@@ -154,13 +196,7 @@ class TaskPlannerActivity : AppCompatActivity() {
 
     private fun cancelAlarm(task: PlannerTask) {
         val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pi = PendingIntent.getBroadcast(
-            this,
-            task.id.toInt(),
-            Intent(this, TaskAlarmReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        am.cancel(pi)
+        am.cancel(TaskAlarmReceiver.taskPendingIntent(this, task.id, task.title))
     }
 
     private fun render() {
@@ -212,7 +248,18 @@ class TaskPlannerActivity : AppCompatActivity() {
                 }
             actions.addView(action(if (task.done) "Not Done" else "Done") {
                 val i = tasks.indexOfFirst { it.id == task.id }
-                if (i >= 0) tasks[i] = task.copy(done = !task.done)
+                if (i >= 0) {
+                    val updated = task.copy(done = !task.done)
+                    tasks[i] = updated
+                    if (updated.done) {
+                        cancelAlarm(task)
+                        val notificationManager =
+                            getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+                        notificationManager.cancel(task.id.toInt())
+                    } else {
+                        scheduleAlarm(updated)
+                    }
+                }
                 TaskStore.save(this, tasks)
                 render()
             })
@@ -232,7 +279,10 @@ class TaskPlannerActivity : AppCompatActivity() {
             card.addView(title)
             card.addView(due)
             if (task.notes.isNotEmpty()) card.addView(notes)
-            card.addView(actions)
+            card.addView(android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(actions)
+            })
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT

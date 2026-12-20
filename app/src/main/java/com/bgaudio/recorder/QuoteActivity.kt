@@ -16,6 +16,8 @@ import androidx.core.view.WindowInsetsCompat
 class QuoteActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var grid: LinearLayout
+    private val expandedTopics = mutableSetOf<String>()
+    private var currentQuery = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +68,7 @@ class QuoteActivity : AppCompatActivity() {
     }
 
     private fun render(query: String) {
+        currentQuery = query
         grid.removeAllViews()
         val topics = if (query.isEmpty()) QuoteBank.topics else {
             QuoteBank.topics.mapNotNull { topic ->
@@ -87,17 +90,26 @@ class QuoteActivity : AppCompatActivity() {
         val colors = listOf("#CC1565C0", "#CC00695C", "#CC6A1B9A", "#CCAD1457", "#CC2E7D32")
         topics.forEachIndexed { topicIndex, topic ->
             val header = TextView(this).apply {
-                text = "${topic.emoji} ${topic.title}"
+                val expanded = query.isNotEmpty() || topic.title in expandedTopics
+                text = "${if (expanded) "▾" else "▸"}  ${topic.emoji} ${topic.title}  (${topic.quotes.size})"
                 setTextColor(Color.WHITE)
-                textSize = 18f
+                setBackgroundColor(Color.parseColor(colors[topicIndex % colors.size]))
+                textSize = 16f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(8, 18, 8, 8)
+                setPadding(14, 14, 14, 14)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    if (topic.title in expandedTopics) expandedTopics.remove(topic.title)
+                    else expandedTopics.add(topic.title)
+                    render(currentQuery)
+                }
             }
             grid.addView(header)
-            topic.quotes.forEach { quote ->
+            if (query.isNotEmpty() || topic.title in expandedTopics) topic.quotes.forEach { quote ->
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    setBackgroundColor(Color.parseColor(colors[topicIndex % colors.size]))
+                    setBackgroundColor(Color.parseColor("#33404F"))
                     setPadding(18, 16, 18, 16)
                     setOnLongClickListener {
                         shareQuote(quote)
@@ -118,7 +130,11 @@ class QuoteActivity : AppCompatActivity() {
                 val params = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 10 }
+                ).apply {
+                    leftMargin = 10
+                    rightMargin = 10
+                    bottomMargin = 8
+                }
                 grid.addView(card, params)
             }
         }

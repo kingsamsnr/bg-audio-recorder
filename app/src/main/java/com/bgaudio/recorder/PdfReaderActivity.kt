@@ -38,7 +38,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var totalPages = 0
     private var currentBitmap: Bitmap? = null
 
-    private val zoomLevels = floatArrayOf(1.0f, 1.5f, 2.0f)
+    private val zoomLevels = floatArrayOf(1.0f, 1.5f, 2.0f, 2.5f)
     private var zoomIdx = 1
 
     private var autoScrollSeconds = 0
@@ -292,13 +292,20 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (index !in 0 until renderer.pageCount) return
         renderer.openPage(index).use { page ->
             val scale = zoomLevels[zoomIdx]
-            val targetW = (resources.displayMetrics.widthPixels * scale).toInt().coerceAtLeast(720)
+            val fittedWidth = binding.pdfScrollView.width
+                .takeIf { it > 0 }
+                ?: resources.displayMetrics.widthPixels
+            val targetW = (fittedWidth * scale).toInt().coerceAtLeast(720)
             val targetH = (targetW.toFloat() * page.height / page.width.coerceAtLeast(1)).toInt()
             val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
             bmp.eraseColor(Color.WHITE)
             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             currentBitmap?.recycle()
             currentBitmap = bmp
+            binding.ivPdfPage.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            binding.ivPdfPage.layoutParams = binding.ivPdfPage.layoutParams.apply {
+                width = binding.pdfScrollView.width
+            }
             binding.ivPdfPage.setImageBitmap(bmp)
             binding.pdfScrollView.scrollTo(0, 0)
             binding.tvPdfStatus.text = "Page ${index + 1} of $totalPages"
