@@ -1,0 +1,597 @@
+[
+  {
+    "word": "Ephemeral",
+    "part_of_speech": "adjective",
+    "pronunciation": "ih-FEM-er-uhl",
+    "meanings": [
+      {
+        "english_definition": "Lasting for only a very short time.",
+        "yoruba_translation": "Àkókò díẹ̀; ohun tí kò pé títí.",
+        "yoruba_explanation": "Ohun tí kò ní pẹ́, tí ó sì máa ń parí láìpẹ́.",
+        "english_example": "The beauty of the sunset was ephemeral.",
+        "yoruba_example": "Ẹwà ìwọ̀-oòrùn náà kò pé títí."
+      }
+    ]
+  },
+  {
+    "word": "Profound",
+    "part_of_speech": "adjective",
+    "pronunciation": "pruh-FOUND",
+    "meanings": [
+      {
+        "english_definition": "Very deep, intense, or intellectually complex.",
+        "yoruba_translation": "Tó jinlẹ̀ gan-an.",
+        "yoruba_explanation": "Ohun tí ó ní ìjìnlẹ̀ púpọ̀, tí kò sì rọrùn láti lóye lójúkan.",
+        "english_example": "The lecturer raised a profound question.",
+        "yoruba_example": "Olùkọ́ náà béèrè ìbéèrè tó jinlẹ̀ gan-an."
+      },
+      {
+        "english_definition": "Having a very great or significant effect.",
+        "yoruba_translation": "Tó ní ipa ńlá.",
+        "yoruba_explanation": "Ohun tó fa ìyípadà tàbí ipa tó lágbára lórí ènìyàn tàbí ipò kan.",
+        "english_example": "The discovery had a profound impact on medicine.",
+        "yoruba_example": "Ìṣàwárí náà ní ipa ńlá lórí ìmọ̀ ìṣègùn."
+      }
+    ]
+  },
+  {
+    "word": "Ubiquitous",
+    "part_of_speech": "adjective",
+    "pronunciation": "yoo-BIK-wi-tuhs",
+    "meanings": [
+      {
+        "english_definition": "Present, appearing, or found almost everywhere.",
+        "yoruba_translation": "Tó wà níbi gbogbo; tó wọ́pọ̀ káàkiri.",
+        "yoruba_explanation": "Ohun tí a lè rí ní ọ̀pọ̀lọpọ̀ ibi, tó fẹ́rẹ̀ẹ́ sì wà níbi gbogbo.",
+        "english_example": "Smartphones have become ubiquitous in modern society.",
+        "yoruba_example": "Fóònù olóye ti di ohun tí a ti ń rí níbi gbogbo láwùjọ òde òní."
+      }
+    ]
+  },
+  {
+    "word": "Meticulous",
+    "part_of_speech": "adjective",
+    "pronunciation": "muh-TIK-yuh-luhs",
+    "meanings": [
+      {
+        "english_definition": "Extremely careful and precise about every detail.",
+        "yoruba_translation": "Tó ń fiyè sí gbogbo kúlẹ̀kúlẹ̀; tó ní ìṣọ́ra púpọ̀.",
+        "yoruba_explanation": "Ẹni tó ń ṣe iṣẹ́ pẹ̀lú ìṣọ́ra, tí kò sì fẹ́ kí àṣìṣe kékeré kankan ṣẹlẹ̀.",
+        "english_example": "The editor was meticulous when checking the manuscript.",
+        "yoruba_example": "Olóòtú náà fi ìṣọ́ra púpọ̀ ṣàyẹ̀wò àfọwọ́kọ náà."
+      }
+    ]
+  },
+  {
+    "word": "Ambiguous",
+    "part_of_speech": "adjective",
+    "pronunciation": "am-BIG-yoo-uhs",
+    "meanings": [
+      {
+        "english_definition": "Having more than one possible meaning; not clear.",
+        "yoruba_translation": "Tí kò ṣe kedere; tó ní ìtumọ̀ tó ju ọ̀kan lọ.",
+        "yoruba_explanation": "Ọ̀rọ̀ tàbí gbólóhùn tí a lè túmọ̀ sí ọ̀nà ọ̀tọ̀ọ̀tọ̀, tí kò sì ṣe kedere èyí tó tọ́.",
+        "english_example": "The contract contained an ambiguous clause.",
+        "yoruba_example": "Àdéhùn náà ní abala kan tí ìtumọ̀ rẹ̀ kò ṣe kedere."
+      }
+    ]
+  },
+  {
+    "word": "Pernicious",
+    "part_of_speech": "adjective",
+    "pronunciation": "per-NISH-uhs",
+    "meanings": [
+      {
+        "english_definition": "Having a harmful effect, especially one that is gradual or difficult to notice.",
+        "yoruba_translation": "Tó ń fa ìpalára; tó léwu lọ́nà àrékérekè.",
+        "yoruba_explanation": "Ohun tó ń ba ènìyàn tàbí ipò jẹ́ díẹ̀díẹ̀, tí ìpalára rẹ̀ sì lè má ṣeé rí lẹ́sẹ̀kẹsẹ̀.",
+        "english_example": "The pernicious effects of corruption weakened the institution.",
+        "yoruba_example": "Àwọn ìpalára ìbàjẹ́ tó ń ṣẹlẹ̀ díẹ̀díẹ̀ sọ agbára ilé-iṣẹ́ náà di aláìlágbára."
+      }
+    ]
+  },
+  {
+    "word": "Resilient",
+    "part_of_speech": "adjective",
+    "pronunciation": "ri-ZIL-yuhnt",
+    "meanings": [
+      {
+        "english_definition": "Able to recover quickly after difficulty, pressure, or failure.",
+        "yoruba_translation": "Tó lè tún dìde lẹ́yìn ìṣòro; tó lágbára láti fara da ìṣòro.",
+        "yoruba_explanation": "Ẹni tàbí ohun tó lè fara da ìṣòro, kí ó sì padà sí ipò tó dára lẹ́yìn ìṣòro náà.",
+        "english_example": "The resilient community rebuilt after the flood.",
+        "yoruba_example": "Àwùjọ tó lágbára láti fara da ìṣòro náà tún kọ́ àwọn ilé wọn lẹ́yìn ìkún omi."
+      },
+      {
+        "english_definition": "Able to return to its original shape after being bent, stretched, or compressed.",
+        "yoruba_translation": "Tó lè padà sí ìrísí àtilẹ̀wá rẹ̀.",
+        "yoruba_explanation": "Ohun èlò tó lè padà sí bí ó ti rí tẹ́lẹ̀ lẹ́yìn tí a bá tẹ̀ ẹ́ tàbí na án.",
+        "english_example": "This resilient material does not tear easily.",
+        "yoruba_example": "Irú ohun èlò yìí lè padà sí ìrísí rẹ̀, kò sì tètè ya."
+      }
+    ]
+  },
+  {
+    "word": "Ineffable",
+    "part_of_speech": "adjective",
+    "pronunciation": "in-EF-uh-buhl",
+    "meanings": [
+      {
+        "english_definition": "Too great, powerful, or unusual to be expressed in words.",
+        "yoruba_translation": "Tí ọ̀rọ̀ kò lè ṣàpèjúwe rẹ̀ dáadáa.",
+        "yoruba_explanation": "Ìmọ̀lára tàbí ìrírí tó lágbára tó bẹ́ẹ̀ tí ọ̀rọ̀ kò fi lè ṣàlàyé rẹ̀ ní kíkún.",
+        "english_example": "She felt ineffable joy at the reunion.",
+        "yoruba_example": "Ó ní ayọ̀ ńlá tí kò rọrùn láti fi ọ̀rọ̀ ṣàlàyé nígbà tí wọ́n tún pàdé."
+      }
+    ]
+  },
+  {
+    "word": "Pragmatic",
+    "part_of_speech": "adjective",
+    "pronunciation": "prag-MAT-ik",
+    "meanings": [
+      {
+        "english_definition": "Dealing with problems in a practical and realistic way.",
+        "yoruba_translation": "Tó dá lórí ohun tó ṣeé ṣe; tó ní ìwúlò.",
+        "yoruba_explanation": "Ọ̀nà ìrònú tàbí ìṣe tó dojú kọ ohun tó ṣeé ṣe ní ayé gidi dípò àlá tàbí èrò asán.",
+        "english_example": "We need a pragmatic solution to the housing shortage.",
+        "yoruba_example": "A nílò ojútùú tó ṣeé ṣe ní ti gidi sí àìtó ilé gbígbé."
+      },
+      {
+        "english_definition": "Relating to the practical use of language in context.",
+        "yoruba_translation": "Tó jẹ mọ́ lílo èdè gẹ́gẹ́ bí ipò ṣe béèrè.",
+        "yoruba_explanation": "Nínú ẹ̀kọ́ èdè, ó ń tọ́ka sí bí ìtumọ̀ ọ̀rọ̀ ṣe yí padà gẹ́gẹ́ bí ipò àti ẹni tó ń sọ ọ́.",
+        "english_example": "Pragmatic analysis examines what speakers mean in context.",
+        "yoruba_example": "Ìṣàyẹ̀wò lílo èdè nínú ipò kan ń wo ohun tí olùsọ̀rọ̀ fẹ́ sọ ní ìbámu pẹ̀lú ipò náà."
+      }
+    ]
+  },
+  {
+    "word": "Obsolete",
+    "part_of_speech": "adjective",
+    "pronunciation": "ob-suh-LEET",
+    "meanings": [
+      {
+        "english_definition": "No longer used because something newer or better has replaced it.",
+        "yoruba_translation": "Tí a kò lò mọ́; tí ohun tuntun ti rọ́pò rẹ̀.",
+        "yoruba_explanation": "Ohun tí kò wọ́pọ̀ tàbí tí a ti kọ̀ sílẹ̀ nítorí pé ohun tuntun ti gba ipò rẹ̀.",
+        "english_example": "Many obsolete machines are kept in the museum.",
+        "yoruba_example": "A ti tọ́jú ọ̀pọ̀ ẹ̀rọ tí a kò lò mọ́ sínú ilé ìkóhun-ìṣẹ̀ǹbáyé."
+      }
+    ]
+  },
+  {
+    "word": "Benevolent",
+    "part_of_speech": "adjective",
+    "pronunciation": "buh-NEV-uh-luhnt",
+    "meanings": [
+      {
+        "english_definition": "Kind, generous, and wishing to do good to others.",
+        "yoruba_translation": "Aláàánú; onínúure; ẹni tó fẹ́ ṣe rere fún àwọn ẹlòmíràn.",
+        "yoruba_explanation": "Ẹni tó ní inú rere, tó sì máa ń fẹ́ kí ire dé bá àwọn ènìyàn mìíràn.",
+        "english_example": "A benevolent donor funded the village library.",
+        "yoruba_example": "Olùrànlọ́wọ́ onínúure kan pèsè owó fún ilé ìkàwé abúlé náà."
+      }
+    ]
+  },
+  {
+    "word": "Ostentatious",
+    "part_of_speech": "adjective",
+    "pronunciation": "os-ten-TAY-shuhs",
+    "meanings": [
+      {
+        "english_definition": "Designed to attract attention by being excessively showy or luxurious.",
+        "yoruba_translation": "Tó ń fi ọrọ̀ tàbí ẹwà hàn ní àṣejù.",
+        "yoruba_explanation": "Ohun tàbí ìṣe tó ń wá àfiyèsí nípa fífi ọrọ̀, aṣọ tàbí ohun ìní hàn lọ́nà àṣejù.",
+        "english_example": "He arrived in an ostentatious sports car.",
+        "yoruba_example": "Ó dé pẹ̀lú ọkọ̀ eré ìdárayá tó ń fa àfiyèsí lọ́nà àṣejù."
+      }
+    ]
+  },
+  {
+    "word": "Clandestine",
+    "part_of_speech": "adjective",
+    "pronunciation": "klan-DES-tin",
+    "meanings": [
+      {
+        "english_definition": "Kept secret, especially because it is illegal or disapproved of.",
+        "yoruba_translation": "Ní ìkọ̀kọ̀; tí a fi pamọ́.",
+        "yoruba_explanation": "Ohun tí ènìyàn ń ṣe ní ìkọ̀kọ̀ kí àwọn ẹlòmíràn má bà a mọ̀, pàápàá nígbà tí kò bófin mu tàbí tí a kò fọwọ́ sí i.",
+        "english_example": "The officials held a clandestine meeting.",
+        "yoruba_example": "Àwọn òṣìṣẹ́ náà ṣe ìpàdé ní ìkọ̀kọ̀."
+      }
+    ]
+  },
+  {
+    "word": "Scrupulous",
+    "part_of_speech": "adjective",
+    "pronunciation": "SKROO-pyuh-luhs",
+    "meanings": [
+      {
+        "english_definition": "Very careful to behave honestly and ethically.",
+        "yoruba_translation": "Olóòótọ́; tó ń tẹ̀lé ìlànà ìwà rere pẹ̀lú ìṣọ́ra.",
+        "yoruba_explanation": "Ẹni tó ń ṣọ́ra gidigidi kí ìṣe rẹ̀ má bàa tako òtítọ́ tàbí ìlànà ìwà rere.",
+        "english_example": "The auditor was scrupulous in examining the accounts.",
+        "yoruba_example": "Olùṣàyẹ̀wò náà fi òtítọ́ àti ìṣọ́ra ṣàyẹ̀wò àwọn àkọsílẹ̀ owó."
+      },
+      {
+        "english_definition": "Extremely thorough and attentive to details.",
+        "yoruba_translation": "Tó péye gan-an; tó ń ṣàyẹ̀wò gbogbo kúlẹ̀kúlẹ̀.",
+        "yoruba_explanation": "Ẹni tó ń ṣe iṣẹ́ láìfọ̀wọ́ yẹpẹrẹ, tó sì ń ṣàyẹ̀wò gbogbo apá rẹ̀ dáadáa.",
+        "english_example": "She made a scrupulous study of the evidence.",
+        "yoruba_example": "Ó ṣe ìwádìí tó péye lórí gbogbo ẹ̀rí náà."
+      }
+    ]
+  },
+  {
+    "word": "Equivocal",
+    "part_of_speech": "adjective",
+    "pronunciation": "ih-KWIV-uh-kuhl",
+    "meanings": [
+      {
+        "english_definition": "Open to more than one interpretation; deliberately unclear.",
+        "yoruba_translation": "Tí a lè túmọ̀ sí ọ̀nà púpọ̀; tí kò ṣe kedere.",
+        "yoruba_explanation": "Ọ̀rọ̀ tàbí ìhùwàsí tí kò fi ìtumọ̀ kan hàn kedere, tí ó sì lè mú kí ènìyàn ṣiyèméjì.",
+        "english_example": "His equivocal response did not settle the dispute.",
+        "yoruba_example": "Ìdáhùn rẹ̀ tí kò ṣe kedere kò yanjú àríyànjiyàn náà."
+      }
+    ]
+  },
+  {
+    "word": "Magnanimous",
+    "part_of_speech": "adjective",
+    "pronunciation": "mag-NAN-uh-muhs",
+    "meanings": [
+      {
+        "english_definition": "Generous and forgiving, especially toward a rival or someone less powerful.",
+        "yoruba_translation": "Onínú ńlá; ẹni tó lè dárí ji àwọn ẹlòmíràn.",
+        "yoruba_explanation": "Ẹni tó ní ọkàn ńlá, tó sì lè hùwà pẹ̀lú ọ̀làwọ́ àti ìdáríjì sí ẹni tó ti ṣẹ̀ ẹ́ tàbí tó bá a díje.",
+        "english_example": "The magnanimous leader praised his defeated opponent.",
+        "yoruba_example": "Olórí onínú ńlá náà yin ẹni tó ṣẹ́gun rẹ̀ ní ìdíje."
+      }
+    ]
+  },
+  {
+    "word": "Incessant",
+    "part_of_speech": "adjective",
+    "pronunciation": "in-SES-uhnt",
+    "meanings": [
+      {
+        "english_definition": "Continuing without stopping or becoming less frequent.",
+        "yoruba_translation": "Láìdáwọ́ dúró; tí kò ní ìsinmi.",
+        "yoruba_explanation": "Ohun tó ń ṣẹlẹ̀ nígbà gbogbo láìsí ìdádúró tàbí ìsinmi.",
+        "english_example": "The incessant noise made concentration difficult.",
+        "yoruba_example": "Ariwo tí kò dáwọ́ dúró mú kí ó ṣòro láti pọkàn pọ̀."
+      }
+    ]
+  },
+  {
+    "word": "Precarious",
+    "part_of_speech": "adjective",
+    "pronunciation": "pri-KAIR-ee-uhs",
+    "meanings": [
+      {
+        "english_definition": "Not safe, stable, or certain; likely to become dangerous or fail.",
+        "yoruba_translation": "Tí kò dúró ṣinṣin; tó léwu; tí kò dájú.",
+        "yoruba_explanation": "Ipò tí kò ní ìdúróṣinṣin, tí ó sì lè yí padà sí ewu tàbí ìkùnà ní ìgbàkigbà.",
+        "english_example": "The workers stood on a precarious platform.",
+        "yoruba_example": "Àwọn òṣìṣẹ́ náà dúró lórí pẹpẹ tí kò dúró ṣinṣin, tó sì léwu."
+      },
+      {
+        "english_definition": "Dependent on uncertain conditions or circumstances.",
+        "yoruba_translation": "Tó gbẹ́kẹ̀ lé ipò tí kò dájú.",
+        "yoruba_explanation": "Ipò tí àṣeyọrí tàbí ìtẹ̀síwájú rẹ̀ sinmi lórí àwọn ohun tí kò dájú.",
+        "english_example": "The company is in a precarious financial position.",
+        "yoruba_example": "Ilé-iṣẹ́ náà wà ní ipò owó tí kò dájú."
+      }
+    ]
+  },
+  {
+    "word": "Conundrum",
+    "part_of_speech": "noun",
+    "pronunciation": "kuh-NUN-druhm",
+    "meanings": [
+      {
+        "english_definition": "A confusing and difficult problem that is hard to solve.",
+        "yoruba_translation": "Ìṣòro tó díjú; ìṣòro tó ṣòro láti yanjú.",
+        "yoruba_explanation": "Ìṣòro tó ní àwọn apá tó díjú, tí kò sì rọrùn láti rí ojútùú rẹ̀.",
+        "english_example": "The researchers faced a conundrum over the conflicting results.",
+        "yoruba_example": "Àwọn olùṣèwádìí dojú kọ ìṣòro tó díjú nítorí àbájáde tí kò bára mu."
+      },
+      {
+        "english_definition": "A question or puzzle that requires ingenuity to answer.",
+        "yoruba_translation": "Àlọ́ tàbí ìbéèrè tó ń béèrè ìrònú jinlẹ̀.",
+        "yoruba_explanation": "Ìbéèrè tàbí àlọ́ tí ó nílò ọgbọ́n àti ìrònú láti rí ìdáhùn rẹ̀.",
+        "english_example": "The final riddle was a difficult conundrum.",
+        "yoruba_example": "Àlọ́ ìkẹyìn náà jẹ́ ìbéèrè tó ṣòro láti dáhùn."
+      }
+    ]
+  },
+  {
+    "word": "Belligerent",
+    "part_of_speech": "adjective / noun",
+    "pronunciation": "buh-LIJ-er-uhnt",
+    "meanings": [
+      {
+        "english_definition": "Hostile and aggressive; eager to argue or fight.",
+        "yoruba_translation": "Oníjà; ẹni tó ní ìwà ìjà tàbí ìbínú sí àwọn ẹlòmíràn.",
+        "yoruba_explanation": "Ẹni tó máa ń hùwà ìkà tàbí ìbínú, tó sì sábà máa ń wá àríyànjiyàn tàbí ìjà.",
+        "english_example": "His belligerent attitude disrupted the negotiations.",
+        "yoruba_example": "Ìwà ìjà rẹ̀ ba ìjíròrò ìpinnu náà jẹ́."
+      },
+      {
+        "english_definition": "A country or party engaged in a war or conflict.",
+        "yoruba_translation": "Orílẹ̀-èdè tàbí ẹgbẹ́ tó ń jagun.",
+        "yoruba_explanation": "Ẹgbẹ́ tàbí orílẹ̀-èdè tó ń kópa nínú ogun tàbí ìjà ológun.",
+        "english_example": "The agreement was signed by the belligerent parties.",
+        "yoruba_example": "Àwọn ẹgbẹ́ tó ń bá ara wọn jà ló fọwọ́ sí àdéhùn náà."
+      }
+    ]
+  },
+  {
+    "word": "Vindicate",
+    "part_of_speech": "verb",
+    "pronunciation": "VIN-dih-kayt",
+    "meanings": [
+      {
+        "english_definition": "To prove that someone is right or was not guilty of wrongdoing.",
+        "yoruba_translation": "Dá láre; fi hàn pé ẹni náà kò ṣe àṣìṣe tàbí ẹ̀ṣẹ̀ tí wọ́n fi kàn án.",
+        "yoruba_explanation": "Láti fi ẹ̀rí múlẹ̀ pé ẹ̀sùn tí a fi kan ẹnì kan kò tọ́, tàbí pé ohun tó sọ jẹ́ òtítọ́.",
+        "english_example": "The new evidence helped vindicate the accused scientist.",
+        "yoruba_example": "Ẹ̀rí tuntun náà ṣèrànwọ́ láti dá onímọ̀ sáyẹ́ǹsì tí wọ́n fẹ̀sùn kàn náà láre."
+      },
+      {
+        "english_definition": "To show that an action, decision, or belief was justified.",
+        "yoruba_translation": "Fìdí ìpinnu tàbí ìṣe múlẹ̀ pé ó tọ́.",
+        "yoruba_explanation": "Láti fi àbájáde tàbí ẹ̀rí hàn pé ìpinnu tàbí ìṣe kan ní ìdí tó bójú mu.",
+        "english_example": "The successful outcome vindicated their strategy.",
+        "yoruba_example": "Àbájáde rere náà fi hàn pé ọgbọ́n tí wọ́n lò tọ́."
+      }
+    ]
+  },
+  {
+    "word": "Fastidious",
+    "part_of_speech": "adjective",
+    "pronunciation": "fa-STID-ee-uhs",
+    "meanings": [
+      {
+        "english_definition": "Very attentive to accuracy, cleanliness, or detail.",
+        "yoruba_translation": "Tó ní ìṣọ́ra púpọ̀; tó fẹ́ kí ohun gbogbo péye.",
+        "yoruba_explanation": "Ẹni tó ń béèrè pé kí iṣẹ́, ìmọ́tótó tàbí kúlẹ̀kúlẹ̀ gbogbo rẹ̀ péye gan-an.",
+        "english_example": "The fastidious researcher checked every reference.",
+        "yoruba_example": "Olùṣèwádìí tó ní ìṣọ́ra náà ṣàyẹ̀wò gbogbo ìtọ́kasí."
+      },
+      {
+        "english_definition": "Difficult to please because of very high standards.",
+        "yoruba_translation": "Tí kò rọrùn láti tẹ́ lọ́rùn.",
+        "yoruba_explanation": "Ẹni tó ní ìlànà gíga tó bẹ́ẹ̀ tí kò fi rọrùn láti rí ohun tó máa tẹ́ ẹ lọ́rùn.",
+        "english_example": "He is fastidious about the quality of his food.",
+        "yoruba_example": "Ó máa ń béèrè pé kí dídára oúnjẹ rẹ̀ ga gan-an."
+      }
+    ]
+  },
+  {
+    "word": "Laconic",
+    "part_of_speech": "adjective",
+    "pronunciation": "luh-KON-ik",
+    "meanings": [
+      {
+        "english_definition": "Using very few words while communicating clearly.",
+        "yoruba_translation": "Tó ń sọ̀rọ̀ ní ṣókí; tó ń lo ọ̀rọ̀ díẹ̀.",
+        "yoruba_explanation": "Ọ̀nà sísọ̀rọ̀ tí ènìyàn fi ń sọ ohun tó yẹ ní ọ̀rọ̀ díẹ̀ láìsọ̀rọ̀ púpọ̀.",
+        "english_example": "Her laconic reply ended the discussion.",
+        "yoruba_example": "Ìdáhùn rẹ̀ tó kúkúrú parí ìjíròrò náà."
+      }
+    ]
+  },
+  {
+    "word": "Loquacious",
+    "part_of_speech": "adjective",
+    "pronunciation": "loh-KWAY-shuhs",
+    "meanings": [
+      {
+        "english_definition": "Tending to talk a great deal.",
+        "yoruba_translation": "Ẹni tó máa ń sọ̀rọ̀ púpọ̀; alásọ̀rọ̀.",
+        "yoruba_explanation": "Ẹni tí ó ní ìfẹ́ sí sísọ̀rọ̀ púpọ̀, tí kò sì sábà dakẹ́ fún ìgbà pípẹ́.",
+        "english_example": "The loquacious guest entertained everyone at dinner.",
+        "yoruba_example": "Àlejò alásọ̀rọ̀ náà mú kí gbogbo ènìyàn gbádùn oúnjẹ alẹ́."
+      }
+    ]
+  },
+  {
+    "word": "Austere",
+    "part_of_speech": "adjective",
+    "pronunciation": "aw-STEER",
+    "meanings": [
+      {
+        "english_definition": "Plain, simple, and without decoration or luxury.",
+        "yoruba_translation": "Rọrùn; tí kò ní ohun ọ̀ṣọ́ tàbí afẹ́fẹ́ ọrọ̀.",
+        "yoruba_explanation": "Ohun tàbí ibi tí a ṣe ní ọ̀nà tó rọrùn, láìfi ọ̀ṣọ́ tàbí ohun àṣejù kún un.",
+        "english_example": "The office had an austere design.",
+        "yoruba_example": "A ṣe ọ́fíìsì náà ní ọ̀nà tó rọrùn láìsí ọ̀ṣọ́ púpọ̀."
+      },
+      {
+        "english_definition": "Strict or severe in manner, attitude, or discipline.",
+        "yoruba_translation": "Tó le; tó ní ìlànà líle.",
+        "yoruba_explanation": "Ìwà tàbí ìlànà tó le tí kò fi àyè púpọ̀ sí ìrọ̀rùn tàbí ìgbádùn.",
+        "english_example": "The headmaster maintained an austere discipline.",
+        "yoruba_example": "Olùdarí ilé-ẹ̀kọ́ náà pa ìlànà ìbáwí tó le mọ́."
+      }
+    ]
+  },
+  {
+    "word": "Esoteric",
+    "part_of_speech": "adjective",
+    "pronunciation": "es-uh-TAIR-ik",
+    "meanings": [
+      {
+        "english_definition": "Intended for or understood by only a small group with specialised knowledge.",
+        "yoruba_translation": "Tí àwọn díẹ̀ tó ní ìmọ̀ pàtàkì nìkan ló lè lóye.",
+        "yoruba_explanation": "Ìmọ̀ tàbí ọ̀rọ̀ tó díjú tí àwọn ènìyàn tó ti kẹ́kọ̀ọ́ nípa rẹ̀ nìkan ló sábà lè lóye.",
+        "english_example": "The article discusses an esoteric branch of mathematics.",
+        "yoruba_example": "Àpilẹ̀kọ náà ń sọ̀rọ̀ nípa ẹ̀ka ìṣirò tó díjú tí àwọn ògbóǹtarìgì díẹ̀ ló mọ̀."
+      }
+    ]
+  },
+  {
+    "word": "Intransigent",
+    "part_of_speech": "adjective",
+    "pronunciation": "in-TRAN-sih-juhnt",
+    "meanings": [
+      {
+        "english_definition": "Unwilling to change one's views or agree with others.",
+        "yoruba_translation": "Alágídí; ẹni tí kò fẹ́ yí èrò rẹ̀ padà.",
+        "yoruba_explanation": "Ẹni tó kọ̀ láti yí èrò tàbí ìpinnu rẹ̀ padà, bó tilẹ̀ jẹ́ pé àwọn ẹlòmíràn ń gbìyànjú láti bá a ṣe àdéhùn.",
+        "english_example": "The intransigent negotiator refused every compromise.",
+        "yoruba_example": "Olùbájọ̀rò alágídí náà kọ gbogbo ìpinnu àárín gbùngbùn."
+      }
+    ]
+  },
+  {
+    "word": "Superfluous",
+    "part_of_speech": "adjective",
+    "pronunciation": "soo-PER-floo-uhs",
+    "meanings": [
+      {
+        "english_definition": "More than is needed; unnecessary or excessive.",
+        "yoruba_translation": "Tí kò pọndandan; tó ju ohun tí a nílò lọ.",
+        "yoruba_explanation": "Ohun tó pọ̀ ju bó ṣe yẹ lọ, tí kò sì ṣe pàtàkì fún iṣẹ́ tàbí ipò náà.",
+        "english_example": "The report contains superfluous details.",
+        "yoruba_example": "Ìròyìn náà ní àwọn kúlẹ̀kúlẹ̀ tí kò pọndandan."
+      }
+    ]
+  },
+  {
+    "word": "Inexorable",
+    "part_of_speech": "adjective",
+    "pronunciation": "in-EK-suh-ruh-buhl",
+    "meanings": [
+      {
+        "english_definition": "Impossible to stop, prevent, or persuade; relentless.",
+        "yoruba_translation": "Tí kò ṣeé dá dúró; tí kò yí padà.",
+        "yoruba_explanation": "Ohun tó ń tẹ̀síwájú láìsí ẹni tó lè dá a dúró tàbí yí ipa rẹ̀ padà.",
+        "english_example": "The inexorable passage of time changes every generation.",
+        "yoruba_example": "Ìgbà tí ń lọ láìdáwọ́ dúró ń mú ìyípadà bá ìran kọ̀ọ̀kan."
+      }
+    ]
+  },
+  {
+    "word": "Reticent",
+    "part_of_speech": "adjective",
+    "pronunciation": "RET-ih-suhnt",
+    "meanings": [
+      {
+        "english_definition": "Unwilling to speak freely about one's thoughts or feelings.",
+        "yoruba_translation": "Tó ń pa ẹnu mọ́; tí kò fẹ́ sọ èrò rẹ̀ jáde.",
+        "yoruba_explanation": "Ẹni tí kò sábà fẹ́ sọ ohun tó ń rò tàbí bí ó ṣe ń rí lára rẹ̀ fún àwọn ẹlòmíràn.",
+        "english_example": "She was reticent about her reasons for leaving.",
+        "yoruba_example": "Kò fẹ́ sọ ìdí tó fi kúrò níbẹ̀ ní kíkún."
+      }
+    ]
+  },
+  {
+    "word": "Enigmatic",
+    "part_of_speech": "adjective",
+    "pronunciation": "en-ig-MAT-ik",
+    "meanings": [
+      {
+        "english_definition": "Mysterious and difficult to understand or interpret.",
+        "yoruba_translation": "Àdììtú; ohun tó ṣòro láti lóye.",
+        "yoruba_explanation": "Ẹni tàbí ohun tí ìwà tàbí ìtumọ̀ rẹ̀ kò ṣe kedere, tó sì dà bí àdììtú.",
+        "english_example": "The artist's enigmatic smile puzzled the audience.",
+        "yoruba_example": "Ẹ̀rín músẹ́ olórin náà dà bí àdììtú, ó sì ya àwọn olùwò lẹ́nu."
+      }
+    ]
+  },
+  {
+    "word": "Acrimony",
+    "part_of_speech": "noun",
+    "pronunciation": "AK-ri-moh-nee",
+    "meanings": [
+      {
+        "english_definition": "Anger and bitterness expressed in speech or behaviour.",
+        "yoruba_translation": "Ìbínú líle àti ìkorò ọkàn.",
+        "yoruba_explanation": "Ìmọ̀lára ìbínú àti ìkorò tó máa ń hàn nínú ọ̀rọ̀ tàbí ìṣe ènìyàn.",
+        "english_example": "The debate ended in acrimony.",
+        "yoruba_example": "Ìjíròrò náà parí pẹ̀lú ìbínú àti ìkorò ọkàn."
+      }
+    ]
+  },
+  {
+    "word": "Alacrity",
+    "part_of_speech": "noun",
+    "pronunciation": "uh-LAK-ri-tee",
+    "meanings": [
+      {
+        "english_definition": "Cheerful readiness and quick willingness to act.",
+        "yoruba_translation": "Ìtara àti ìmúrasílẹ̀ láti ṣe ohun kan kíákíá.",
+        "yoruba_explanation": "Ìfẹ́ àti ìmúrasílẹ̀ láti ṣe iṣẹ́ kan pẹ̀lú ayọ̀ láìjáfara.",
+        "english_example": "She accepted the challenging assignment with alacrity.",
+        "yoruba_example": "Ó fi ìtara àti ìmúrasílẹ̀ gba iṣẹ́ tó nira náà."
+      }
+    ]
+  },
+  {
+    "word": "Anachronism",
+    "part_of_speech": "noun",
+    "pronunciation": "uh-NAK-ruh-niz-uhm",
+    "meanings": [
+      {
+        "english_definition": "Something placed in a period of history to which it does not belong.",
+        "yoruba_translation": "Ohun tí a fi sí àkókò ìtàn tí kò bá a mu.",
+        "yoruba_explanation": "Ohun tàbí ìṣẹ̀lẹ̀ tí kò bá àkókò tí a sọ pé ó ṣẹlẹ̀ mu, bí ohun òde òní nínú ìtàn àtijọ́.",
+        "english_example": "The film's modern wristwatch was an anachronism.",
+        "yoruba_example": "Agogo ọwọ́ òde òní tó wà nínú fíìmù náà kò bá àkókò ìtàn rẹ̀ mu."
+      },
+      {
+        "english_definition": "A person or practice that seems outdated in the present age.",
+        "yoruba_translation": "Ẹni tàbí ìṣe tó dà bí ohun àtijọ́ ní ayé òde òní.",
+        "yoruba_explanation": "Ẹni tàbí ọ̀nà ìṣe tí kò bá ìgbà àti àyíká òde òní mu mọ́.",
+        "english_example": "Some consider the rigid rule an anachronism.",
+        "yoruba_example": "Àwọn kan ka òfin líle náà sí ohun àtijọ́ tí kò bá ìgbà òde òní mu."
+      }
+    ]
+  },
+  {
+    "word": "Apocryphal",
+    "part_of_speech": "adjective",
+    "pronunciation": "uh-POK-ri-fuhl",
+    "meanings": [
+      {
+        "english_definition": "Of doubtful authenticity, although widely circulated as true.",
+        "yoruba_translation": "Tí òtítọ́ rẹ̀ kò dájú, bó tilẹ̀ jẹ́ pé ọ̀pọ̀ ènìyàn ń sọ ọ́.",
+        "yoruba_explanation": "Ìtàn tàbí ọ̀rọ̀ tí ọ̀pọ̀ ènìyàn ń gbàgbọ́ tàbí ń tan káàkiri, ṣùgbọ́n tí ẹ̀rí òtítọ́ rẹ̀ kò péye.",
+        "english_example": "The story about the king's hidden treasure is probably apocryphal.",
+        "yoruba_example": "Ó ṣeé ṣe kí ìtàn nípa ìṣúra ọba tí ó fi pamọ́ má ṣe jẹ́ òtítọ́."
+      }
+    ]
+  },
+  {
+    "word": "Arduous",
+    "part_of_speech": "adjective",
+    "pronunciation": "AR-joo-uhs",
+    "meanings": [
+      {
+        "english_definition": "Requiring great effort, strength, or endurance.",
+        "yoruba_translation": "Tó le gan-an; tó nílò ìsapá púpọ̀.",
+        "yoruba_explanation": "Iṣẹ́ tàbí ìrìnàjò tó nira, tó sì nílò agbára àti ìfaradà púpọ̀ láti parí rẹ̀.",
+        "english_example": "Climbing the mountain was an arduous task.",
+        "yoruba_example": "Gígun òkè náà jẹ́ iṣẹ́ tó le gan-an, tó sì nílò ìsapá púpọ̀."
+      }
+    ]
+  },
+  {
+    "word": "Assiduous",
+    "part_of_speech": "adjective",
+    "pronunciation": "uh-SIJ-oo-uhs",
+    "meanings": [
+      {
+        "english_definition": "Showing persistent, careful, and hard-working effort.",
+        "yoruba_translation": "Aláápọn; ẹni tó ń ṣiṣẹ́ takuntakun pẹ̀lú ìfaradà.",
+        "yoruba_explanation": "Ẹni tó ń fi gbogbo agbára àti àkíyèsí ṣe iṣẹ́ rẹ̀ déédéé láìrẹ̀wẹ̀sì.",
+        "english_example": "Her assiduous preparation helped her pass the examination.",
+        "yoruba_example": "Ìmúrasílẹ̀ takuntakun rẹ̀ ràn án lọ́wọ́ láti yege nínú ìdánwò náà."
+      }
+    ]
+  }
+]

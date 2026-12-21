@@ -87,13 +87,34 @@ object BibleOfflineDatabase {
         }
         val temporaryFile = File(parent, "$DATABASE_NAME.tmp")
         try {
-            context.assets.open("bible_offline.db.gz").use { asset ->
-                GZIPInputStream(asset).use { compressed ->
+            val packagedAssets = context.assets.list("")
+                ?.toSet()
+                ?: throw IOException("Could not list the packaged app assets.")
+            val assetName = when {
+                DATABASE_NAME in packagedAssets -> DATABASE_NAME
+                "$DATABASE_NAME.gz" in packagedAssets -> "$DATABASE_NAME.gz"
+                else -> throw IOException(
+                    "The bundled offline Bible asset is missing from this app package " +
+                        "(expected $DATABASE_NAME or $DATABASE_NAME.gz)."
+                )
+            }
+            context.assets.open(assetName).buffered().use { asset ->
+                asset.mark(2)
+                val isGzip = asset.read() == GZIP_MAGIC_FIRST && asset.read() == GZIP_MAGIC_SECOND
+                asset.reset()
+                val databaseInput = if (isGzip) GZIPInputStream(asset) else asset
+                databaseInput.use { input ->
                     FileOutputStream(temporaryFile).use { output ->
-                        compressed.copyTo(output)
+                        input.copyTo(output)
                     }
                 }
             }
+            val verifiedDatabase = try {
+                openVerified(temporaryFile)
+            } catch (error: SQLiteException) {
+                throw IOException("The bundled offline Bible database is invalid or incomplete.", error)
+            }
+            verifiedDatabase.close()
             if (!temporaryFile.renameTo(databaseFile)) {
                 throw IOException("Could not install the offline Bible database.")
             }
@@ -101,4 +122,7 @@ object BibleOfflineDatabase {
             temporaryFile.delete()
         }
     }
+
+    private const val GZIP_MAGIC_FIRST = 0x1f
+    private const val GZIP_MAGIC_SECOND = 0x8b
 }

@@ -71,6 +71,9 @@ class MainActivity : AppCompatActivity() {
         binding.cardPdfReader.setOnClickListener {
             startActivity(Intent(this, PdfReaderActivity::class.java))
         }
+        binding.cardEnglishYorubaVocabulary.setOnClickListener {
+            startActivity(Intent(this, EnglishYorubaDictionaryActivity::class.java))
+        }
         binding.cardDiscovery.setOnClickListener {
             startActivity(Intent(this, DiscoveryActivity::class.java))
         }

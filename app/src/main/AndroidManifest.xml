@@ -123,6 +123,11 @@
             android:label="PDF Reader" />
 
         <activity
+            android:name=".EnglishYorubaDictionaryActivity"
+            android:exported="false"
+            android:label="English–Yoruba Vocabulary" />
+
+        <activity
             android:name=".DiscoveryActivity"
             android:exported="false"
             android:label="Discovery &amp; Theory" />

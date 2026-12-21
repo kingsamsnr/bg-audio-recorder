@@ -33,6 +33,116 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
+      - name: Verify bundled learning assets in APK
+        run: |
+          python3 - <<'PY'
+          import gzip
+          import json
+          import os
+          import pathlib
+          import sqlite3
+          import tempfile
+          import zipfile
+
+          apk_path = pathlib.Path("app/build/outputs/apk/debug/app-debug.apk")
+          with zipfile.ZipFile(apk_path) as apk:
+              asset_name = next(
+                  (name for name in ("assets/bible_offline.db", "assets/bible_offline.db.gz")
+                   if name in apk.namelist()),
+                  None,
+              )
+              if asset_name is None:
+                  raise SystemExit("APK is missing the bundled offline Bible database.")
+              database_bytes = apk.read(asset_name)
+
+          if database_bytes.startswith(b"\x1f\x8b"):
+              database_bytes = gzip.decompress(database_bytes)
+
+          database_path = None
+          try:
+              with tempfile.NamedTemporaryFile(delete=False, suffix=".db") as database_file:
+                  database_file.write(database_bytes)
+                  database_path = database_file.name
+
+              database = sqlite3.connect(database_path)
+              try:
+                  integrity = database.execute("PRAGMA integrity_check").fetchone()[0]
+                  if integrity != "ok":
+                      raise SystemExit(f"Offline Bible database integrity check failed: {integrity}")
+
+                  required_translations = ("eng_kjv", "ENGWEBP", "eng_bbe", "yor_bib")
+                  translations = {
+                      row[0]
+                      for row in database.execute(
+                          "SELECT id FROM translation WHERE id IN (?, ?, ?, ?)",
+                          required_translations,
+                      )
+                  }
+                  if translations != set(required_translations):
+                      raise SystemExit("APK Bible database is missing one or more translations.")
+
+                  for translation_id in required_translations:
+                      books = database.execute(
+                          "SELECT COUNT(*) FROM book WHERE translation_id=?",
+                          (translation_id,),
+                      ).fetchone()[0]
+                      verses = database.execute(
+                          "SELECT COUNT(*) FROM verse WHERE translation_id=?",
+                          (translation_id,),
+                      ).fetchone()[0]
+                      if books != 66 or verses < 30000:
+                          raise SystemExit(
+                              f"APK Bible database is incomplete for {translation_id}: "
+                              f"{books} books, {verses} verses."
+                          )
+              finally:
+                  database.close()
+          finally:
+              if database_path is not None:
+                  os.unlink(database_path)
+
+          vocabulary_asset = "assets/advanced_english_yoruba_vocabulary_batch_01.json"
+          with zipfile.ZipFile(apk_path) as apk:
+              if vocabulary_asset not in apk.namelist():
+                  raise SystemExit("APK is missing the English–Yoruba vocabulary.")
+              vocabulary = json.loads(apk.read(vocabulary_asset).decode("utf-8-sig"))
+
+          if not isinstance(vocabulary, list) or not vocabulary:
+              raise SystemExit("The English–Yoruba vocabulary asset is empty or invalid.")
+
+          required_entry_fields = ("word", "part_of_speech", "pronunciation")
+          required_meaning_fields = (
+              "english_definition",
+              "yoruba_translation",
+              "yoruba_explanation",
+              "english_example",
+              "yoruba_example",
+          )
+          seen_words = set()
+          for entry in vocabulary:
+              if not isinstance(entry, dict) or any(
+                  not isinstance(entry.get(field), str) or not entry[field].strip()
+                  for field in required_entry_fields
+              ):
+                  raise SystemExit("A vocabulary entry is missing required content.")
+              word = entry["word"].strip().casefold()
+              if word in seen_words:
+                  raise SystemExit(f"The vocabulary contains a repeated word: {entry['word']}")
+              seen_words.add(word)
+              meanings = entry["meanings"]
+              if not isinstance(meanings, list) or not meanings:
+                  raise SystemExit(f"The vocabulary entry has no meanings: {entry['word']}")
+              if any(
+                  not isinstance(meaning, dict)
+                  or any(
+                      not isinstance(meaning.get(field), str) or not meaning[field].strip()
+                      for field in required_meaning_fields
+                  )
+                  for meaning in meanings
+              ):
+                  raise SystemExit(f"A meaning is incomplete for: {entry['word']}")
+          PY
+
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
