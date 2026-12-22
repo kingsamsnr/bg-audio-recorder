@@ -287,11 +287,13 @@ class PlayerActivity : AppCompatActivity() {
             .setView(container)
             .setPositiveButton("Done", null)
 
-        if (presets.isNotEmpty()) {
-            builder.setSingleChoiceItems(presets.toTypedArray(), selectedPreset) { _, which ->
-                selectedPreset = which
-                AudioPlaybackService.applyEqualizer(selectedPreset, bassStrength)
-            }
+        val presetOptions = arrayOf("Off", *presets.toTypedArray())
+        builder.setSingleChoiceItems(
+            presetOptions,
+            (selectedPreset + 1).coerceIn(0, presetOptions.lastIndex)
+        ) { _, which ->
+            selectedPreset = which - 1
+            AudioPlaybackService.applyEqualizer(selectedPreset, bassStrength)
         }
         builder.show()
     }

@@ -33,6 +33,7 @@ data class PlaybackUiState(
     val isPlaying: Boolean = false,
     val currentTitle: String = "",
     val currentUri: String = "",
+    val errorMessage: String? = null,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val queueIndex: Int = 0,
@@ -41,7 +42,7 @@ data class PlaybackUiState(
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val speed: Float = 1.0f,
     val sleepMinutesLeft: Int = 0,
-    val eqPresetIndex: Int = 0,
+    val eqPresetIndex: Int = -1,
     val bassStrength: Int = 0
 )
 
@@ -155,7 +156,9 @@ class AudioPlaybackService : MediaSessionService() {
         }
 
         fun getPresetNames(): List<String> {
-            val eq = instance?.equalizer ?: return emptyList()
+            val service = instance ?: return emptyList()
+            service.initAudioEffects()
+            val eq = service.equalizer ?: return emptyList()
             return List(eq.numberOfPresets.toInt()) { i -> eq.getPresetName(i.toShort()) }
         }
 
@@ -195,9 +198,7 @@ class AudioPlaybackService : MediaSessionService() {
             .build()
 
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15_000, 50_000, 1_500, 3_000)
-            .setBackBuffer(10_000, false)
-            .setPrioritizeTimeOverSizeThresholds(true)
+            .setBufferDurationsMs(30_000, 60_000, 2_500, 5_000)
             .build()
 
         val player = ExoPlayer.Builder(this)
@@ -223,7 +224,9 @@ class AudioPlaybackService : MediaSessionService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 saveCurrentResumePosition(force = true)
                 mediaItem?.mediaId?.let { uri ->
-                    AudioLibraryStore.addRecent(applicationContext, uri)
+                    if (isLocalAudioUri(uri)) {
+                        AudioLibraryStore.addRecent(applicationContext, uri)
+                    }
                 }
                 publishState()
             }
@@ -233,6 +236,9 @@ class AudioPlaybackService : MediaSessionService() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                _state.value = _state.value.copy(
+                    errorMessage = error.message ?: "Audio playback failed."
+                )
                 val retryPosition = player.currentPosition.coerceAtLeast(0L)
                 val retryMediaItemIndex = player.currentMediaItemIndex
                 mainHandler.postDelayed({
@@ -251,7 +257,6 @@ class AudioPlaybackService : MediaSessionService() {
 
         exoPlayer = player
         mediaSession = MediaSession.Builder(this, player).build()
-        initAudioEffects(player.audioSessionId)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -331,6 +336,7 @@ class AudioPlaybackService : MediaSessionService() {
         val player = exoPlayer ?: return
         if (uris.isEmpty()) return
         queueNames = names
+        _state.value = _state.value.copy(errorMessage = null)
 
         val items = uris.mapIndexed { idx, uriStr ->
             val title = names.getOrElse(idx) { "Audio" }
@@ -345,27 +351,41 @@ class AudioPlaybackService : MediaSessionService() {
         player.setMediaItems(items, safeIdx, resumePos)
         player.prepare()
         player.play()
-        AudioLibraryStore.addRecent(applicationContext, uris[safeIdx])
+        if (isLocalAudioUri(uris[safeIdx])) {
+            AudioLibraryStore.addRecent(applicationContext, uris[safeIdx])
+        }
         publishState()
     }
 
-    private fun initAudioEffects(sessionId: Int) {
+    private fun isLocalAudioUri(uri: String): Boolean {
+        return Uri.parse(uri).scheme in setOf("content", "file")
+    }
+
+    private fun initAudioEffects() {
+        val sessionId = exoPlayer?.audioSessionId ?: return
         if (sessionId == C.AUDIO_SESSION_ID_UNSET || sessionId == 0) return
+        if (equalizer != null || bassBoost != null) return
         runCatching {
-            // Keep DSP effects disabled until user explicitly activates EQ or Bass Boost
-            // to avoid software DSP buffer underruns/crackling during long playback.
             equalizer = Equalizer(0, sessionId).apply { enabled = false }
             bassBoost = BassBoost(0, sessionId).apply { enabled = false }
         }
     }
 
     private fun updateAudioEffects(presetIndex: Int, bassStrength: Int) {
+        initAudioEffects()
         val clampedBass = bassStrength.coerceIn(0, 1000)
+        val activePreset = if (presetIndex >= 0 &&
+            presetIndex < (equalizer?.numberOfPresets?.toInt() ?: 0)
+        ) {
+            presetIndex
+        } else {
+            -1
+        }
         runCatching {
             equalizer?.let { eq ->
-                if (presetIndex in 0 until eq.numberOfPresets) {
+                if (activePreset >= 0) {
                     eq.enabled = true
-                    eq.usePreset(presetIndex.toShort())
+                    eq.usePreset(activePreset.toShort())
                 } else {
                     eq.enabled = false
                 }
@@ -380,7 +400,7 @@ class AudioPlaybackService : MediaSessionService() {
             }
         }
         _state.value = _state.value.copy(
-            eqPresetIndex = presetIndex,
+            eqPresetIndex = activePreset,
             bassStrength = clampedBass
         )
     }
@@ -442,7 +462,7 @@ class AudioPlaybackService : MediaSessionService() {
         val p = exoPlayer ?: return
         val uri = uriOverride ?: p.currentMediaItem?.mediaId ?: _state.value.currentUri
         val posMs = (posOverride ?: p.currentPosition).coerceAtLeast(0L)
-        if (uri.isEmpty() || posMs <= 3000L) return
+        if (uri.isEmpty() || !isLocalAudioUri(uri) || posMs <= 3000L) return
         if (force || uri != lastSavedUri || kotlin.math.abs(posMs - lastSavedPosMs) >= 5000L) {
             lastSavedUri = uri
             lastSavedPosMs = posMs

@@ -6,5 +6,6 @@ local.properties
 .DS_Store
 captures/
 GITHUB APP/
+app/google-services.json
 *.apk
 *.zip

@@ -9,6 +9,12 @@ Lightweight Android MVP (API 29–35, Kotlin) for recording internal playback au
 3. Wait for the **Build Android Debug APK** workflow to finish (~2–3 minutes).
 4. Download the **bg-audio-recorder-debug-apk** artifact (`app-debug.apk`) and install it on your Android 10+ phone.
 
+## Google Sign-In, Radio, and Podcasts
+
+The RECDIO account button uses Google Credential Manager and Firebase Authentication. To enable it locally, place the Firebase `google-services.json` for Android package `com.bgaudio.recorder` at `app/google-services.json` and enable Google under Firebase Authentication sign-in providers. That file is ignored by Git; without it the app still builds, but account sign-in is disabled. WebHub sends Google website sign-ins to the browser because its cookies are separate from the in-app WebView.
+
+Open a Radio Garden station in WebHub and tap **▶ BG** to hand its stream to the foreground media service; playback controls remain in the Android media notification while the screen is off. Podcast Station reads publisher RSS feeds and links to each publisher. The directory uses varied sources and does not claim any outlet is bias-free. The main-menu Day/Night switch changes the app-wide theme.
+
 ## Bible Reading
 
 The separate Bible Reading menu includes the full Bible and tickable 365-day and 30-day New Testament plans. KJV, World English Bible, Bible in Basic English, and Yoruba text are bundled for offline reading. The app validates its extracted database on launch and replaces an incomplete or outdated copy from the bundled asset. It accepts both the compressed source asset and Android's packaged, decompressed asset name. Translation sources and license notices are included in `app/src/main/assets/bible_translations_license.txt`.

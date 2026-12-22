@@ -33,11 +33,15 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bgaudio.recorder.databinding.ActivityWebHubBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.tabs.TabLayout
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 
 class WebHubActivity : AppCompatActivity() {
@@ -60,6 +64,8 @@ class WebHubActivity : AppCompatActivity() {
     private lateinit var siteAdapter: SiteGridAdapter
     private var lastDetectedDownloadUrl: String? = null
     private var lastDetectedMime: String? = null
+    private var lastRadioPlaybackError: String? = null
+    private var lastNonGooglePageUrl: String? = null
 
     private val categories: List<Pair<String, List<SiteTile>>> = listOf(
         "Social & Media" to listOf(
@@ -77,6 +83,7 @@ class WebHubActivity : AppCompatActivity() {
             SiteTile("💼\nBloomberg", "https://www.bloomberg.com", "#111111"),
             SiteTile("📈\nReuters Biz", "https://www.reuters.com/business/", "#EF6C00"),
             SiteTile("🏛\nForbes", "https://www.forbes.com", "#1B5E20"),
+            SiteTile("🎙\nPodcast Station", "recdio://podcasts", "#5E35B1"),
             SiteTile("🎙\nListen Notes", "https://www.listennotes.com", "#5E35B1"),
             SiteTile("🎧\nArchive Audio", "https://archive.org/details/audio", "#00695C"),
             SiteTile("📰\nSubstack", "https://substack.com", "#FF6D00"),
@@ -86,10 +93,10 @@ class WebHubActivity : AppCompatActivity() {
         "Viral & News" to listOf(
             SiteTile("🌍\nWorld Viral", "https://news.google.com", "#B71C1C"),
             SiteTile("🔥\nReddit Popular", "https://www.reddit.com/r/popular/", "#E65100"),
-            SiteTile("📰\nBBC World", "https://www.bbc.com/news", "#283593"),
-            SiteTile("🌐\nAl Jazeera", "https://www.aljazeera.com", "#00695C"),
-            SiteTile("📡\nDW News", "https://www.dw.com", "#1565C0"),
-            SiteTile("🇫🇷\nFrance 24", "https://www.france24.com/en/", "#0277BD")
+            SiteTile("📰\nProPublica", "https://www.propublica.org", "#283593"),
+            SiteTile("🔎\nAfrica Check", "https://africacheck.org", "#00695C"),
+            SiteTile("🌐\nThe Conversation", "https://theconversation.com", "#1565C0"),
+            SiteTile("🗞\nAssociated Press", "https://apnews.com", "#0277BD")
         ),
         "Education" to listOf(
             SiteTile("📘\nKhan Academy", "https://www.khanacademy.org", "#00695C"),
@@ -112,7 +119,10 @@ class WebHubActivity : AppCompatActivity() {
             SiteTile("🌎\nSciELO", "https://scielo.org", "#AD1457"),
             SiteTile("🖼\nWikimedia", "https://commons.wikimedia.org", "#37474F"),
             SiteTile("📕\nOpenLibrary", "https://openlibrary.org", "#5D4037"),
-            SiteTile("🌐\nWorldCat", "https://www.worldcat.org", "#004D40")
+            SiteTile("🌐\nWorldCat", "https://www.worldcat.org", "#004D40"),
+            SiteTile("📊\nOur World in Data", "https://ourworldindata.org", "#00695C"),
+            SiteTile("✅\nFull Fact", "https://fullfact.org", "#1565C0"),
+            SiteTile("🧭\nPoynter MediaWise", "https://www.poynter.org/mediawise/", "#5E35B1")
         )
     )
 
@@ -165,9 +175,9 @@ class WebHubActivity : AppCompatActivity() {
             }, getString(R.string.action_share)))
         }
         binding.btnWebChromeLogin.setOnClickListener {
-            val url = binding.webView.url ?: "https://accounts.google.com"
-            openInChromeCustomTab(url)
+            openCurrentSiteInBrowser()
         }
+        binding.btnWebRadioBackground.setOnClickListener { playRadioGardenStation() }
 
         val openDownload = { scanPageMediaAndOpenSheet() }
         binding.btnWebDownload.setOnClickListener { openDownload() }
@@ -184,6 +194,23 @@ class WebHubActivity : AppCompatActivity() {
                 }
             }
         })
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AudioPlaybackService.state.collect { state ->
+                    val error = state.errorMessage
+                    if (error.isNullOrBlank()) {
+                        lastRadioPlaybackError = null
+                    } else if (
+                        error != lastRadioPlaybackError &&
+                        state.currentUri.contains("radio.garden/api/ara/content/listen/")
+                    ) {
+                        lastRadioPlaybackError = error
+                        Toast.makeText(this@WebHubActivity, error, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -207,17 +234,31 @@ class WebHubActivity : AppCompatActivity() {
                 if (scheme != "http" && scheme != "https") {
                     return true
                 }
-                // Redirect Google sign-in to Chrome Custom Tabs where device Google accounts live
-                if (url.startsWith("https://accounts.google.com")) {
-                    openInChromeCustomTab(url)
+                if (isGoogleAccountsUrl(url)) {
+                    val siteUrl = view?.url?.takeIf { !isGoogleAccountsUrl(it) }
+                        ?: lastNonGooglePageUrl
+                    openInChromeCustomTab(siteUrl ?: url)
+                    Toast.makeText(
+                        this@WebHubActivity,
+                        "Continue Google sign-in in the browser. The site is reopening there.",
+                        Toast.LENGTH_LONG
+                    ).show()
                     return true
                 }
                 return false
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                url?.let { binding.etWebUrl.setText(it) }
+                url?.let {
+                    binding.etWebUrl.setText(it)
+                    if (!isGoogleAccountsUrl(it)) lastNonGooglePageUrl = it
+                }
+                updateRadioBackgroundVisibility(url)
                 lastDetectedDownloadUrl = null
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                updateRadioBackgroundVisibility(url)
             }
         }
         binding.webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
@@ -238,6 +279,8 @@ class WebHubActivity : AppCompatActivity() {
                         putExtra(FunActivity.EXTRA_INITIAL_MODE, FunActivity.MODE_WORD_BUILDER)
                     }
                 )
+            } else if (tile.url == "recdio://podcasts") {
+                startActivity(Intent(this, PodcastStationActivity::class.java))
             } else {
                 openSite(tile.url)
             }
@@ -264,6 +307,24 @@ class WebHubActivity : AppCompatActivity() {
         }.onFailure {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }
+    }
+
+    private fun openCurrentSiteInBrowser() {
+        val currentUrl = binding.webView.url
+        val browserUrl = currentUrl?.takeIf { !isGoogleAccountsUrl(it) }
+            ?: lastNonGooglePageUrl
+            ?: currentUrl
+            ?: "https://accounts.google.com"
+        openInChromeCustomTab(browserUrl)
+        Toast.makeText(
+            this,
+            "Sign in in the browser. Browser sessions are separate from the in-app WebView.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    private fun isGoogleAccountsUrl(url: String): Boolean {
+        return Uri.parse(url).host.equals("accounts.google.com", ignoreCase = true)
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -462,7 +523,45 @@ class WebHubActivity : AppCompatActivity() {
         binding.webContainer.visibility = View.VISIBLE
         binding.webActionBar.visibility = View.VISIBLE
         binding.etWebUrl.setText(url)
+        if (!isGoogleAccountsUrl(url)) lastNonGooglePageUrl = url
+        updateRadioBackgroundVisibility(url)
         binding.webView.loadUrl(url)
+    }
+
+    private fun updateRadioBackgroundVisibility(rawUrl: String?) {
+        val uri = rawUrl?.let(Uri::parse)
+        val host = uri?.host.orEmpty()
+        val isRadioGardenHost = host.equals("radio.garden", ignoreCase = true) ||
+            host.endsWith(".radio.garden", ignoreCase = true)
+        val isRadioStation = isRadioGardenHost &&
+            uri?.path.orEmpty().contains("/listen/")
+        binding.btnWebRadioBackground.visibility = if (isRadioStation) View.VISIBLE else View.GONE
+    }
+
+    private fun playRadioGardenStation() {
+        val currentUrl = binding.webView.url ?: return
+        val path = Uri.parse(currentUrl).path.orEmpty()
+        val stationId = Regex("/listen/[^/]+/([A-Za-z0-9_-]+)")
+            .find(path)
+            ?.groupValues
+            ?.getOrNull(1)
+        if (stationId == null) {
+            Toast.makeText(this, "Open a Radio Garden station first.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val stationName = binding.webView.title
+            ?.substringBefore(" | Radio Garden")
+            ?.substringBefore(" - Radio Garden")
+            ?.takeIf(String::isNotBlank)
+            ?: "Radio Garden station"
+        val streamUrl = "https://radio.garden/api/ara/content/listen/$stationId/channel.mp3"
+        AudioPlaybackService.playQueue(this, listOf(streamUrl), listOf(stationName), 0)
+        Toast.makeText(
+            this,
+            "Starting $stationName. Use the media notification for background controls.",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun navigateTo(raw: String) {

@@ -146,6 +146,18 @@
             android:textSize="11sp" />
 
         <TextView
+            android:id="@+id/btnWebRadioBackground"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="▶ BG"
+            android:textColor="#80D8FF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/btnWebShare"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -161,7 +173,8 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="🔑 Chrome"
+            android:contentDescription="Open current site in browser for sign-in"
+            android:text="🌐 Browser"
             android:textColor="#80D8FF"
             android:textSize="11sp"
             android:textStyle="bold" />

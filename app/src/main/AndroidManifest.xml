@@ -83,6 +83,11 @@
             android:label="@string/web_hub_title" />
 
         <activity
+            android:name=".PodcastStationActivity"
+            android:exported="false"
+            android:label="Podcast Station" />
+
+        <activity
             android:name=".DownloadsActivity"
             android:exported="false"
             android:label="@string/downloads_title" />
