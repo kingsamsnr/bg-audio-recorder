@@ -223,7 +223,7 @@ class WebHubActivity : AppCompatActivity() {
             javaScriptCanOpenWindowsAutomatically = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
-            supportMultipleWindows = true
+            setSupportMultipleWindows(true)
             userAgentString = CHROME_MOBILE_UA
         }
         CookieManager.getInstance().apply {
