@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Message
 import android.provider.Settings
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -22,6 +23,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -62,6 +64,7 @@ class WebHubActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityWebHubBinding
     private lateinit var siteAdapter: SiteGridAdapter
+    private val popupWebViews = mutableSetOf<WebView>()
     private var lastDetectedDownloadUrl: String? = null
     private var lastDetectedMime: String? = null
     private var lastRadioPlaybackError: String? = null
@@ -217,15 +220,77 @@ class WebHubActivity : AppCompatActivity() {
     private fun setupWebView() {
         binding.webView.settings.apply {
             javaScriptEnabled = true
+            javaScriptCanOpenWindowsAutomatically = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
+            supportMultipleWindows = true
             userAgentString = CHROME_MOBILE_UA
         }
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
             setAcceptThirdPartyCookies(binding.webView, true)
         }
-        binding.webView.webChromeClient = WebChromeClient()
+        binding.webView.webChromeClient = object : WebChromeClient() {
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message?
+            ): Boolean {
+                if (!isUserGesture) return false
+                val message = resultMsg ?: return false
+                val transport = message.obj as? WebView.WebViewTransport ?: return false
+                lateinit var popup: WebView
+                var openedInBrowser = false
+
+                fun openPopupUrl(url: String) {
+                    if (openedInBrowser) return
+                    openedInBrowser = true
+                    openInChromeCustomTab(url)
+                    Toast.makeText(
+                        this@WebHubActivity,
+                        "The sign-in pop-up is opening in your browser. Finish there; the site session stays in the browser.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    popup.post { closePopupWebView(popup) }
+                }
+
+                popup = WebView(this@WebHubActivity).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?
+                        ): Boolean {
+                            val uri = request?.url ?: return false
+                            if (uri.scheme == "about") return false
+                            if (uri.scheme != "http" && uri.scheme != "https") return true
+                            openPopupUrl(uri.toString())
+                            return true
+                        }
+
+                        override fun onPageStarted(
+                            view: WebView?,
+                            url: String?,
+                            favicon: android.graphics.Bitmap?
+                        ) {
+                            val uri = url?.let { Uri.parse(it) } ?: return
+                            if (uri.scheme == "http" || uri.scheme == "https") {
+                                openPopupUrl(uri.toString())
+                            }
+                        }
+                    }
+                    alpha = 0f
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                popupWebViews.add(popup)
+                binding.webContainer.addView(popup, FrameLayout.LayoutParams(1, 1))
+                transport.webView = popup
+                message.sendToTarget()
+                return true
+            }
+        }
         binding.webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
@@ -235,14 +300,7 @@ class WebHubActivity : AppCompatActivity() {
                     return true
                 }
                 if (isGoogleAccountsUrl(url)) {
-                    val siteUrl = view?.url?.takeIf { !isGoogleAccountsUrl(it) }
-                        ?: lastNonGooglePageUrl
-                    openInChromeCustomTab(siteUrl ?: url)
-                    Toast.makeText(
-                        this@WebHubActivity,
-                        "Continue Google sign-in in the browser. The site is reopening there.",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    openGoogleSignInInBrowser(url)
                     return true
                 }
                 return false
@@ -307,6 +365,27 @@ class WebHubActivity : AppCompatActivity() {
         }.onFailure {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }
+    }
+
+    private fun openGoogleSignInInBrowser(url: String) {
+        openInChromeCustomTab(url)
+        Toast.makeText(
+            this,
+            "Google sign-in is continuing in your browser. Finish it there, then use Browser to continue on the site.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    private fun closePopupWebView(webView: WebView) {
+        popupWebViews.remove(webView)
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        webView.stopLoading()
+        webView.destroy()
+    }
+
+    override fun onDestroy() {
+        popupWebViews.toList().forEach(::closePopupWebView)
+        super.onDestroy()
     }
 
     private fun openCurrentSiteInBrowser() {
