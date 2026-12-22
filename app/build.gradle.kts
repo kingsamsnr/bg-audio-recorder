@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.google.gms.google-services")
 }
 
 val appPackageName = "com.bgaudio.recorder"
@@ -59,4 +60,7 @@ dependencies {
     implementation("androidx.media3:media3-session:1.8.0")
     implementation("androidx.browser:browser:1.8.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }

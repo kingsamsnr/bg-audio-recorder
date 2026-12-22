@@ -32,6 +32,11 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -394,12 +399,38 @@ class WebHubActivity : AppCompatActivity() {
             ?: lastNonGooglePageUrl
             ?: currentUrl
             ?: "https://accounts.google.com"
-        openInChromeCustomTab(browserUrl)
-        Toast.makeText(
-            this,
-            "Sign in in the browser. Browser sessions are separate from the in-app WebView.",
-            Toast.LENGTH_LONG
-        ).show()
+
+        lifecycleScope.launch {
+            val pickedEmail = runCatching {
+                val googleIdOption = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId("797145610690-nsd0jmcbp8f3sj0bo2s66qdjqh5n5qla.apps.googleusercontent.com")
+                    .setAutoSelectEnabled(true)
+                    .build()
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(googleIdOption)
+                    .build()
+                val result = CredentialManager.create(this@WebHubActivity)
+                    .getCredential(this@WebHubActivity, request)
+                val cred = result.credential
+                if (cred is CustomCredential &&
+                    cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) {
+                    GoogleIdTokenCredential.createFrom(cred.data).id
+                } else {
+                    null
+                }
+            }.getOrNull()
+
+            if (!pickedEmail.isNullOrBlank()) {
+                Toast.makeText(
+                    this@WebHubActivity,
+                    "Selected Google account: $pickedEmail",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            openInChromeCustomTab(browserUrl)
+        }
     }
 
     private fun isGoogleAccountsUrl(url: String): Boolean {
