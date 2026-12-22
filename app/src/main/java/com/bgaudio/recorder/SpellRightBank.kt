@@ -4,11 +4,13 @@ data class SpellRightEntry(
     val word: String,
     val sound: String,
     val meaning: String,
-    val example: String
+    val example: String,
+    val category: String = "",
+    val learningTip: String = ""
 )
 
 object SpellRightBank {
-    val words: List<SpellRightEntry> = listOf(
+    private val existingWords: List<SpellRightEntry> = listOf(
         SpellRightEntry("Plumber", "Sounds like: \"PLUM-mer\" (silent 'b')", "A person who installs and repairs water pipes, sinks, and drains.", "Call the plumber right away if the kitchen pipe leaks."),
         SpellRightEntry("Maneuver", "Sounds like: \"muh-NOO-ver\" (tricky 'eu')", "A careful, skillful movement or planned action.", "The driver had to maneuver carefully through narrow market streets."),
         SpellRightEntry("Colonel", "Sounds like: \"KER-nul\" (no 'r', silent 'l')", "A senior military officer rank.", "The colonel led the peacekeeping brigade."),
@@ -100,4 +102,8 @@ object SpellRightBank {
         SpellRightEntry("Valet", "Sounds like: \"VAL-ay\" (silent 't')", "A hotel attendant who parks cars or presses clothes.", "The hotel valet parked our car safely."),
         SpellRightEntry("Worcestershire", "Sounds like: \"WUUS-ter-sher\"", "An English county famous for savoury Worcestershire sauce.", "Add two drops of Worcestershire sauce to the stew.")
     )
+
+    val words: List<SpellRightEntry> =
+        (existingWords + SpellRightSupplementBank.entries)
+            .distinctBy { it.word.trim().lowercase(java.util.Locale.ROOT) }
 }

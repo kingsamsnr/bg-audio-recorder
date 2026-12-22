@@ -128,6 +128,16 @@
             android:label="English–Yoruba Vocabulary" />
 
         <activity
+            android:name=".WorldGeoActivity"
+            android:exported="false"
+            android:label="World Geo" />
+
+        <activity
+            android:name=".EducationActivity"
+            android:exported="false"
+            android:label="Education" />
+
+        <activity
             android:name=".DiscoveryActivity"
             android:exported="false"
             android:label="Discovery &amp; Theory" />

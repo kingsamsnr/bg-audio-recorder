@@ -74,6 +74,12 @@ class MainActivity : AppCompatActivity() {
         binding.cardEnglishYorubaVocabulary.setOnClickListener {
             startActivity(Intent(this, EnglishYorubaDictionaryActivity::class.java))
         }
+        binding.cardWorldGeo.setOnClickListener {
+            startActivity(Intent(this, WorldGeoActivity::class.java))
+        }
+        binding.cardEducation.setOnClickListener {
+            startActivity(Intent(this, EducationActivity::class.java))
+        }
         binding.cardDiscovery.setOnClickListener {
             startActivity(Intent(this, DiscoveryActivity::class.java))
         }

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -111,33 +112,46 @@ class EnglishYorubaDictionaryActivity : AppCompatActivity() {
 
             val meanings = List(meaningsJson.length()) { meaningIndex ->
                 val meaning = meaningsJson.getJSONObject(meaningIndex)
+                val translation = optionalString(meaning, "yoruba_translation")
+                if (translation.isEmpty()) {
+                    throw JSONException("The entry for $word has no Yoruba translation.")
+                }
                 DictionaryMeaning(
-                    englishDefinition = requiredString(meaning, "english_definition", index),
-                    yorubaTranslation = requiredString(meaning, "yoruba_translation", index),
-                    yorubaExplanation = requiredString(meaning, "yoruba_explanation", index),
-                    englishExample = requiredString(meaning, "english_example", index),
-                    yorubaExample = requiredString(meaning, "yoruba_example", index)
+                    englishDefinition = optionalString(meaning, "english_definition"),
+                    yorubaTranslation = translation,
+                    yorubaExplanation = optionalString(meaning, "yoruba_explanation"),
+                    englishExample = optionalString(meaning, "english_example"),
+                    yorubaExample = optionalString(meaning, "yoruba_example")
                 )
             }
 
             DictionaryEntry(
                 word = word,
-                partOfSpeech = requiredString(item, "part_of_speech", index),
-                pronunciation = requiredString(item, "pronunciation", index),
+                partOfSpeech = optionalString(item, "part_of_speech"),
+                pronunciation = optionalString(item, "pronunciation"),
                 meanings = meanings
             )
         }.sortedBy { it.word.lowercase(Locale.ROOT) }
     }
 
     private fun requiredString(json: JSONObject, field: String, entryIndex: Int): String {
-        val value = json.getString(field).trim()
+        val value = optionalString(json, field)
         if (value.isEmpty()) {
             throw JSONException("Entry ${entryIndex + 1} has an empty $field field.")
         }
         return value
     }
 
-    private fun renderEntries(queryText: String) {
+    private fun optionalString(json: JSONObject, field: String): String {
+        if (json.isNull(field)) return ""
+        val value = json.opt(field)
+        if (value !is String) {
+            throw JSONException("The $field field must be text.")
+        }
+        return value.trim()
+    }
+
+    private fun renderEntries(queryText: String, itemLimit: Int = PAGE_SIZE) {
         val query = normalizeForSearch(queryText.trim())
         val matches = if (query.isEmpty()) {
             entries
@@ -158,7 +172,9 @@ class EnglishYorubaDictionaryActivity : AppCompatActivity() {
             }
         }
 
-        binding.tvDictionaryCount.text = "Showing ${matches.size} of ${entries.size} words"
+        val visibleEntries = matches.take(itemLimit)
+        binding.tvDictionaryCount.text =
+            "Showing ${visibleEntries.size} of ${matches.size} matches • ${entries.size} words total"
         binding.llDictionaryResults.removeAllViews()
         if (matches.isEmpty()) {
             binding.llDictionaryResults.addView(TextView(this).apply {
@@ -170,8 +186,15 @@ class EnglishYorubaDictionaryActivity : AppCompatActivity() {
             return
         }
 
-        matches.forEach { entry ->
+        visibleEntries.forEach { entry ->
             binding.llDictionaryResults.addView(createEntryCard(entry))
+        }
+        if (visibleEntries.size < matches.size) {
+            binding.llDictionaryResults.addView(Button(this).apply {
+                text = "Show ${minOf(PAGE_SIZE, matches.size - visibleEntries.size)} more"
+                isAllCaps = false
+                setOnClickListener { renderEntries(queryText, itemLimit + PAGE_SIZE) }
+            })
         }
     }
 
@@ -202,13 +225,19 @@ class EnglishYorubaDictionaryActivity : AppCompatActivity() {
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextIsSelectable(true)
         })
-        card.addView(TextView(this).apply {
-            text = "${entry.partOfSpeech} • /${entry.pronunciation}/"
-            setTextColor(Color.parseColor("#80D8FF"))
-            textSize = 15f
-            setPadding(0, dp(3), 0, dp(8))
-            setTextIsSelectable(true)
-        })
+        val metadata = listOfNotNull(
+            entry.partOfSpeech.takeIf(String::isNotBlank),
+            entry.pronunciation.takeIf(String::isNotBlank)
+        ).joinToString(" • ")
+        if (metadata.isNotEmpty()) {
+            card.addView(TextView(this).apply {
+                text = metadata
+                setTextColor(Color.parseColor("#80D8FF"))
+                textSize = 15f
+                setPadding(0, dp(3), 0, dp(8))
+                setTextIsSelectable(true)
+            })
+        }
 
         entry.meanings.forEachIndexed { index, meaning ->
             if (entry.meanings.size > 1) {
@@ -231,6 +260,7 @@ class EnglishYorubaDictionaryActivity : AppCompatActivity() {
         valueSize: Float = 16f,
         bold: Boolean = false
     ) {
+        if (value.isEmpty() && !label.startsWith("Meaning ")) return
         parent.addView(TextView(this).apply {
             text = label
             setTextColor(Color.parseColor("#80D8FF"))
@@ -267,5 +297,6 @@ class EnglishYorubaDictionaryActivity : AppCompatActivity() {
 
     companion object {
         private const val VOCABULARY_ASSET = "advanced_english_yoruba_vocabulary_batch_01.json"
+        private const val PAGE_SIZE = 40
     }
 }

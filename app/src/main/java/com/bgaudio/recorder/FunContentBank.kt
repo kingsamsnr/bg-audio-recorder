@@ -242,12 +242,7 @@ object FunContentBank {
         RiddleItem("What is the only place where success comes before work?", "The Dictionary", "Alphabetical")
     )
 
-    val facts: List<String> by lazy {
-        val wordFacts = (WordBankMid.words + WordBankAdvanced.words + WordBuilderBank.longestWords)
-            .take(420)
-            .map { w -> "Word Power — \"${w.word}\": ${w.meaning} Example: ${w.example}" }
-        baseFacts + wordFacts
-    }
+    val facts: List<String> by lazy { baseFacts }
 
     private val baseFacts: List<String> = listOf(
         "Honey never spoils—archaeologists have found 3,000-year-old honey in Egyptian tombs that is still edible!",

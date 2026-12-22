@@ -16,14 +16,24 @@ class FunActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_INITIAL_MODE = "extra_initial_mode"
+        const val EXTRA_FROM_EDUCATION = "extra_from_education"
+        const val MODE_TRIVIA = 3
+        const val MODE_RIDDLES = 4
+        const val MODE_FACTS = 5
         const val MODE_WORD_BUILDER = 6
     }
 
     private lateinit var binding: ActivityFunBinding
+    private val launchedFromEducation: Boolean
+        get() = intent.getBooleanExtra(EXTRA_FROM_EDUCATION, false)
 
-    private val quizzes = FunContentBank.quizzes.shuffled()
+    private val quizzes by lazy {
+        TriviaQuestionBank.load(this, FunContentBank.quizzes).shuffled()
+    }
     private val riddles = FunContentBank.riddles.shuffled()
-    private val facts = FunContentBank.facts.shuffled()
+    private val facts by lazy {
+        DidYouKnowBank.load(this, FunContentBank.facts).shuffled()
+    }
 
     private var quizIdx = 0
     private var quizScore = 0
@@ -56,17 +66,18 @@ class FunActivity : AppCompatActivity() {
         }
 
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = getString(R.string.fun_title)
+        supportActionBar?.title =
+            if (launchedFromEducation) "Education" else getString(R.string.fun_title)
 
         binding.cardNaijaDriver.setOnClickListener { openMode(0) }
         binding.cardBrickBreaker.setOnClickListener { openMode(1) }
-        binding.cardSnake.setOnClickListener { openMode(2) }
-        binding.cardQuiz.setOnClickListener { openMode(3) }
-        binding.cardRiddles.setOnClickListener { openMode(4) }
-        binding.cardFacts.setOnClickListener { openMode(5) }
-        binding.cardWordBuilder.setOnClickListener { openMode(6) }
+        binding.cardNeonAdventure.setOnClickListener { openMode(2) }
         binding.cardBuildingBlocks.setOnClickListener { openMode(7) }
-        binding.btnBackToGames.setOnClickListener { showMenu() }
+        binding.btnBackToGames.text =
+            if (launchedFromEducation) "← Education Menu" else "← All Games"
+        binding.btnBackToGames.setOnClickListener {
+            if (launchedFromEducation) finish() else showMenu()
+        }
 
         // Building Blocks (drag left/right on board; ▲ Shape & ▼ Drop buttons)
         binding.btnBlockRotate.setOnClickListener { binding.buildingBlocksView.rotateShape() }
@@ -120,7 +131,7 @@ class FunActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (binding.activeGameContainer.visibility == View.VISIBLE) {
-                    showMenu()
+                    if (launchedFromEducation) finish() else showMenu()
                 } else {
                     finish()
                 }
@@ -143,7 +154,7 @@ class FunActivity : AppCompatActivity() {
 
     override fun onSupportNavigateUp(): Boolean {
         if (binding.activeGameContainer.visibility == View.VISIBLE) {
-            showMenu()
+            if (launchedFromEducation) finish() else showMenu()
         } else {
             finish()
         }
@@ -159,7 +170,7 @@ class FunActivity : AppCompatActivity() {
     private fun hideAllModes() {
         binding.naijaDriverView.visibility = View.GONE
         binding.brickBreakerView.visibility = View.GONE
-        binding.snakeGameView.visibility = View.GONE
+        binding.platformerGameView.visibility = View.GONE
         binding.quizContainer.visibility = View.GONE
         binding.riddlesContainer.visibility = View.GONE
         binding.factsContainer.visibility = View.GONE
@@ -175,7 +186,7 @@ class FunActivity : AppCompatActivity() {
         when (mode) {
             0 -> binding.naijaDriverView.visibility = View.VISIBLE
             1 -> binding.brickBreakerView.visibility = View.VISIBLE
-            2 -> binding.snakeGameView.visibility = View.VISIBLE
+            2 -> binding.platformerGameView.visibility = View.VISIBLE
             3 -> binding.quizContainer.visibility = View.VISIBLE
             4 -> binding.riddlesContainer.visibility = View.VISIBLE
             5 -> binding.factsContainer.visibility = View.VISIBLE

@@ -454,7 +454,7 @@ object WordBankBeginnerExtra {
         ),
         WordEntry(
             "Course",
-            "A series of lessons on a particular subject.",
+            "A series of lessons on a specific subject.",
             "He enrolled in an online photography course.",
             meaning2 = "The path or direction taken by a river, ship, or plan.",
             example1b = "Of course I will help you carry those bags!",
@@ -1084,7 +1084,7 @@ object WordBankBeginnerExtra {
         ),
         WordEntry(
             "Mean",
-            "To express or stand for a particular idea.",
+            "To express or stand for a specific idea.",
             "What does this traffic sign mean?",
             meaning2 = "Unkind and cruel, or the average in math.",
             example1b = "It is never okay to be mean to smaller kids.",
@@ -1300,7 +1300,7 @@ object WordBankBeginnerExtra {
         ),
         WordEntry(
             "Place",
-            "A particular area, town, building, or spot.",
+            "A specific area, town, building, or spot.",
             "This quiet cafe is my favorite place to read.",
             meaning2 = "To put something carefully in a specific spot.",
             example1b = "Place the hot tray on the wooden mat.",
@@ -1392,7 +1392,7 @@ object WordBankBeginnerExtra {
             "Present",
             "A gift given to someone on a special day.",
             "She opened the birthday present with a big smile.",
-            meaning2 = "Happening right now, or being in a particular place.",
+            meaning2 = "Happening right now, or being in a specific place.",
             example1b = "Every student was present for the morning roll call.",
             example2a = "Live fully in the present moment.",
             example2b = "Tomorrow he will present his science project."
@@ -1932,7 +1932,7 @@ object WordBankBeginnerExtra {
             "Spot",
             "A small round mark or stain on a surface.",
             "A ladybug has black spots on its red wings.",
-            meaning2 = "A particular place, or to notice someone.",
+            meaning2 = "A specific place, or to notice someone.",
             example1b = "We found a quiet picnic spot beside the stream.",
             example2a = "I spotted my cousin waving from the bus window!",
             example2b = "Wash that ink spot right away with soap."
@@ -2380,7 +2380,7 @@ object WordBankBeginnerExtra {
         ),
         WordEntry(
             "View",
-            "What you can see from a particular place.",
+            "What you can see from a specific place.",
             "The hilltop hotel offers a stunning view of the bay.",
             meaning2 = "A personal opinion, or to look at something.",
             example1b = "In my view, teamwork beats working alone.",
@@ -2452,7 +2452,7 @@ object WordBankBeginnerExtra {
         ),
         WordEntry(
             "Water",
-            "The clear liquid essential for all life.",
+            "The clear liquid needed for all life.",
             "Drink plenty of clean water throughout the day.",
             meaning2 = "To pour water onto plants or gardens.",
             example1b = "Remember to water the tomato plants every evening.",

@@ -4,7 +4,7 @@ object WordBankAdvancedExtra {
     val words: List<WordEntry> = listOf(
         WordEntry(
             "Aberration",
-            "A sudden departure from what is normal, expected, or right.",
+            "A sudden change from what is normal or right.",
             "Snow in July was a rare weather aberration.",
             meaning2 = "A slight blur or distortion in a camera lens or telescope.",
             example1b = "His rude reply was an aberration from his usual kindness.",
@@ -13,7 +13,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Abstain",
-            "To choose not to do or eat something, especially for health or principle.",
+            "To decide not to do or eat something.",
             "He decided to abstain from sugary drinks for thirty days.",
             meaning2 = "To choose not to vote either yes or no in an election.",
             example1b = "Three committee members chose to abstain from voting.",
@@ -60,7 +60,7 @@ object WordBankAdvancedExtra {
             "Aesthetic",
             "Concerned with beauty, art, and pleasing appearance.",
             "The garden's aesthetic design blends stone paths with bright lilies.",
-            meaning2 = "A particular artistic style or sense of beauty.",
+            meaning2 = "A specific artistic style or sense of beauty.",
             example1b = "Minimalist homes follow a clean, uncluttered aesthetic.",
             example2a = "Good apps balance fast speed with aesthetic polish.",
             example2b = "She has a sharp eye for aesthetic detail."
@@ -112,7 +112,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Ambivalent",
-            "Having mixed, opposite feelings about something at once.",
+            "Having two opposite feelings about something.",
             "She felt ambivalent about moving—excited yet homesick.",
             meaning2 = "Unsure which side to choose.",
             example1b = "Many workers feel ambivalent about working fully remotely.",
@@ -166,7 +166,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Anomaly",
-            "Something unusual that breaks the normal pattern or rule.",
+            "Something unusual that does not fit the normal pattern.",
             "A warm 25°C day in January was a strange weather anomaly.",
             meaning2 = "An unexpected reading in scientific data.",
             example1b = "Doctors rechecked the blood test to rule out a lab anomaly.",
@@ -211,7 +211,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Arbitrary",
-            "Based on personal whim rather than fair rules or reason.",
+            "Based on a person's wish instead of a fair rule or good reason.",
             "Good teachers never give arbitrary grades without rubrics.",
             meaning2 = "Randomly chosen.",
             example1b = "Picking an arbitrary date works when any day is fine.",
@@ -220,7 +220,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Arcane",
-            "Understood by only a small number of experts; mysterious.",
+            "Known only to a few experts.",
             "Old legal Latin can sound arcane to everyday readers.",
             meaning2 = "Hidden and specialized.",
             example1b = "He loves studying arcane trivia about ancient clocks.",
@@ -238,7 +238,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Articulate",
-            "Able to express ideas clearly, smoothly, and effectively.",
+            "Able to explain ideas clearly.",
             "She is an articulate speaker who holds the room's attention.",
             meaning2 = "To pronounce words clearly or connect joints.",
             example1b = "Articulate every syllable slowly when practicing speeches.",
@@ -247,7 +247,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Ascertain",
-            "To find out something for certain through careful checking.",
+            "To find out the truth by checking carefully.",
             "Call the clinic to ascertain their Saturday opening hours.",
             meaning2 = "To verify facts.",
             example1b = "Engineers ran tests to ascertain the bridge's safe load.",
@@ -283,7 +283,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Augment",
-            "To make something larger, stronger, or more valuable by adding to it.",
+            "To make something bigger or better by adding to it.",
             "Solar batteries augment the town's main power grid.",
             meaning2 = "To supplement income or skills.",
             example1b = "She teaches evening classes to augment her income.",
@@ -292,7 +292,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Auspicious",
-            "Showing signs that future success is very likely; favorable.",
+            "Showing signs that success is likely.",
             "Clear blue skies made an auspicious start to the wedding.",
             meaning2 = "Lucky and promising.",
             example1b = "Scoring in the first minute was an auspicious beginning!",
@@ -301,7 +301,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Austere",
-            "Strict, plain, and without unnecessary luxury or decoration.",
+            "Plain and strict, with little decoration or comfort.",
             "The monk lived in an austere room with only a mat and desk.",
             meaning2 = "Serious and stern in manner.",
             example1b = "The austere winter landscape looked stark yet peaceful.",
@@ -337,7 +337,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Aversion",
-            "A strong feeling of dislike or wanting to avoid something.",
+            "A strong dislike or wish to avoid something.",
             "He has a natural aversion to waking up before dawn.",
             meaning2 = "Deep reluctance.",
             example1b = "Most people have an aversion to bitter medicine.",
@@ -391,7 +391,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Cajole",
-            "To persuade someone gently with flattery or sweet promises.",
+            "To win someone over with praise or kind promises.",
             "Little kids tried to cajole Grandpa into buying ice cream.",
             meaning2 = "To coax playfully.",
             example1b = "She cajoled her shy friend into joining the choir.",
@@ -418,7 +418,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Capricious",
-            "Changing moods, plans, or behavior suddenly without reason.",
+            "Changing moods or plans quickly for no clear reason.",
             "Mountain weather is capricious—sunny one minute, snowy the next.",
             meaning2 = "Unpredictable.",
             example1b = "Fair leaders follow steady rules, not capricious whims.",
@@ -427,7 +427,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Catalyst",
-            "A person or event that triggers rapid change.",
+            "A person or event that triggers fast change.",
             "That science fair was the catalyst for her engineering career!",
             meaning2 = "A substance that speeds up a chemical reaction.",
             example1b = "Enzymes act as biological catalysts inside your stomach.",
@@ -436,7 +436,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Catharsis",
-            "Emotional release that brings deep relief after tension or grief.",
+            "A strong release of feelings that makes you feel better.",
             "Crying during a touching movie can feel like pure catharsis.",
             meaning2 = "Cleansing emotional renewal.",
             example1b = "Writing in a journal offers daily mental catharsis.",
@@ -481,7 +481,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Circumspect",
-            "Careful, cautious, and thinking through risks before acting.",
+            "Careful and thinking about risks before acting.",
             "Be circumspect before sharing personal data online.",
             meaning2 = "Watchful and prudent.",
             example1b = "A circumspect driver slows down on wet curves.",
@@ -490,7 +490,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Clandestine",
-            "Kept secret or done quietly, often because it isn't allowed.",
+            "Kept secret or done quietly, often because it is not allowed.",
             "They planned a clandestine surprise party in the garden!",
             meaning2 = "Secretive and hidden.",
             example1b = "Resistance groups held clandestine meetings at night.",
@@ -535,7 +535,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Complacent",
-            "Too satisfied with yourself to notice danger or need for improvement.",
+            "Too satisfied with how things are to notice problems or ways to improve.",
             "Never grow complacent after one win—keep practicing!",
             meaning2 = "Smug and unconcerned.",
             example1b = "Complacent teams often get surprised by hungry rivals.",
@@ -571,7 +571,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Conundrum",
-            "A confusing, difficult problem or riddle with no easy answer.",
+            "A hard problem or riddle with no easy answer.",
             "Balancing work, study, and sleep is a classic conundrum.",
             meaning2 = "A tricky wordplay riddle.",
             example1b = "Engineers solved the bridge weight conundrum creatively.",
@@ -589,7 +589,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Corroborate",
-            "To confirm or support a story or theory with new evidence.",
+            "To support a story or idea with more evidence.",
             "Security cameras corroborated the witness's timeline.",
             meaning2 = "To back up facts.",
             example1b = "Two independent studies corroborated the discovery.",
@@ -607,7 +607,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Cryptic",
-            "Having a hidden, mysterious meaning that is hard to decode.",
+            "Having a hidden meaning that is hard to understand.",
             "He left a cryptic note saying only: 'Look under the oak.'",
             meaning2 = "Blending in (cryptic camouflage).",
             example1b = "Chameleons use cryptic coloring to hide from hawks.",
@@ -652,7 +652,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Cynical",
-            "Believing people only act out of selfishness; distrustful.",
+            "Believing people act mainly for themselves; distrustful of others.",
             "Don't grow cynical—most neighbors genuinely want to help.",
             meaning2 = "Doubting sincerity.",
             example1b = "A cynical attitude blocks new friendships.",
@@ -661,7 +661,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Daunting",
-            "Seeming so difficult or huge that it makes you feel afraid.",
+            "So hard or large that it makes you afraid.",
             "Writing a 300-page book looks daunting until you write one page a day.",
             meaning2 = "Intimidating.",
             example1b = "Moving to a new country is a daunting yet exciting step.",
@@ -724,7 +724,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Demagogue",
-            "A leader who wins power by stirring up anger and prejudice.",
+            "A leader who wins support by stirring up people's feelings and prejudices.",
             "Wise voters reject any demagogue who divides neighbors.",
             meaning2 = "An emotional manipulator.",
             example1b = "History teaches us to spot a demagogue's empty promises.",
@@ -778,7 +778,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Destitute",
-            "Extremely poor and lacking basic food, clothes, or shelter.",
+            "Very poor and lacking basic food, clothes, or shelter.",
             "The shelter provides warm meals for destitute families.",
             meaning2 = "Completely lacking something (destitute of hope).",
             example1b = "Community donations helped destitute flood victims rebuild.",
@@ -787,7 +787,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Deter",
-            "To discourage someone from doing something through fear of results.",
+            "To discourage someone from doing something by making the risks clear.",
             "Bright motion lights deter burglars from dark yards.",
             meaning2 = "To hold back.",
             example1b = "Don't let early setbacks deter you from your dream!",
@@ -841,7 +841,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Diligent",
-            "Working steadily, carefully, and with persistent effort.",
+            "Working hard and carefully for a long time.",
             "Diligent students review a little bit every single day.",
             meaning2 = "Thorough and hardworking.",
             example1b = "Diligent saving builds lasting financial peace.",
@@ -868,7 +868,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Discrepancy",
-            "An unexpected difference between two numbers or stories.",
+            "A difference between two numbers or stories.",
             "The accountant spotted a $50 discrepancy in the receipt.",
             meaning2 = "Inconsistency.",
             example1b = "Compare both lists to find any discrepancy.",
@@ -877,7 +877,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Disdain",
-            "A strong feeling that someone or something is beneath your respect.",
+            "A strong feeling that someone or something is not worth respect.",
             "Treat everyone with warmth—never look down with disdain.",
             meaning2 = "To reject proudly.",
             example1b = "True leaders never treat beginners with disdain.",
@@ -886,7 +886,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Disparage",
-            "To speak of someone or something as having little worth.",
+            "To speak of someone or something as unimportant or not good.",
             "Never disparage a teammate after an honest mistake.",
             meaning2 = "To belittle.",
             example1b = "Confident people lift others up instead of disparaging them.",
@@ -949,7 +949,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Dogmatic",
-            "Insisting your opinions are absolute truth without listening to proof.",
+            "Insisting your views are right and refusing to consider other ideas.",
             "Good scientists stay curious rather than dogmatic.",
             meaning2 = "Rigid and closed-minded.",
             example1b = "Dogmatic arguments rarely convince anyone.",
@@ -958,7 +958,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Dormant",
-            "Quiet, inactive, or asleep for a time, yet able to wake later.",
+            "Quiet or inactive now but able to become active later.",
             "Seeds lie dormant all winter until spring rain wakes them.",
             meaning2 = "A volcano not erupting now.",
             example1b = "The dormant volcano has been quiet for centuries.",
@@ -994,7 +994,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Eclectic",
-            "Choosing the best ideas or styles from many different sources.",
+            "Choosing ideas or styles from many different sources.",
             "Her playlist is an eclectic mix of gospel, jazz, and Afrobeats.",
             meaning2 = "Varied and wide-ranging.",
             example1b = "The café's eclectic decor blended vintage rugs with modern art.",
@@ -1003,7 +1003,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Efficacy",
-            "The ability of something (like medicine or a plan) to produce the desired result.",
+            "How well something, like a medicine or plan, gets the result wanted.",
             "Clinical trials proved the new vaccine's high efficacy.",
             meaning2 = "Effectiveness.",
             example1b = "Daily practice proves the efficacy of spaced repetition.",
@@ -1012,7 +1012,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Eloquent",
-            "Speaking or writing fluently, persuasively, and beautifully.",
+            "Speaking or writing in a clear and moving way.",
             "Her eloquent speech moved the entire graduation hall.",
             meaning2 = "Expressing deep meaning clearly.",
             example1b = "Sometimes a quiet hug is more eloquent than a thousand words.",
@@ -1030,7 +1030,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Empathy",
-            "The ability to understand and share another person's feelings.",
+            "The ability to understand and share how someone else feels.",
             "Listening without interrupting is the heart of empathy.",
             meaning2 = "Putting yourself in someone else's shoes.",
             example1b = "Great doctors combine sharp skill with deep empathy.",
@@ -1039,7 +1039,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Emulate",
-            "To try to match or surpass someone you admire by copying their good habits.",
+            "To try to be as good as or better than someone you admire.",
             "Young athletes emulate their heroes' discipline and hustle.",
             meaning2 = "To imitate software or hardware behavior.",
             example1b = "Emulate your mentor's patience and preparation.",
@@ -1048,7 +1048,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Enigma",
-            "A person, thing, or puzzle that is mysterious and hard to understand.",
+            "A person, thing, or puzzle that is mysterious.",
             "How ancient builders moved giant stones remains an enigma.",
             meaning2 = "A baffling riddle.",
             example1b = "The quiet newcomer seemed like an enigma at first.",
@@ -1066,7 +1066,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Equanimity",
-            "Mental calmness and balance, especially in a stressful crisis.",
+            "A calm mind, even when a situation is stressful.",
             "She handled the flight cancellation with remarkable equanimity.",
             meaning2 = "Evenness of temper.",
             example1b = "Deep breathing helps restore equanimity under pressure.",
@@ -1084,7 +1084,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Esoteric",
-            "Intended for or understood by only a small specialized group.",
+            "Known or understood by only a small expert group.",
             "Quantum math can sound esoteric to casual readers.",
             meaning2 = "Rare and specialized.",
             example1b = "He collects esoteric trivia about old lighthouses.",
@@ -1210,7 +1210,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Fickle",
-            "Changing likes, loyalties, or plans frequently and unpredictably.",
+            "Changing likes, loyalties, or plans often and unpredictably.",
             "Spring weather can be fickle—pack both sunglasses and an umbrella!",
             meaning2 = "Inconstant.",
             example1b = "True friends stay loyal even when crowds are fickle.",
@@ -1419,7 +1419,7 @@ object WordBankAdvancedExtra {
             "Immutable",
             "Unchanging over time; impossible to alter.",
             "The laws of physics remain immutable across the universe.",
-            meaning2 = "Permanent and fixed.",
+            meaning2 = "lasting and fixed.",
             example1b = "Honesty and kindness are immutable family values.",
             example2a = "Few things in technology are immutable—keep learning!",
             example2b = "Time moves forward in an immutable stream."
@@ -1543,7 +1543,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Indigenous",
-            "Naturally belonging to or originating in a particular place.",
+            "Naturally belonging to or originating in a specific place.",
             "Shea trees are indigenous to West African savannas.",
             meaning2 = "Native peoples of a region.",
             example1b = "Respect indigenous knowledge about local herbs and forests.",
@@ -1606,7 +1606,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Inherent",
-            "Existing naturally as a permanent, essential part of something.",
+            "Existing naturally as part of something; built-in.",
             "There is inherent risk in climbing icy mountains.",
             meaning2 = "Built-in.",
             example1b = "Every human being has inherent dignity and worth.",
@@ -1867,7 +1867,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Myriad",
-            "A countless or extremely great number of things.",
+            "A very large number of things.",
             "A myriad of stars sparkled above the desert camp.",
             meaning2 = "Countless.",
             example1b = "There are myriad ways to say thank you with actions.",
@@ -2038,7 +2038,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Parsimonious",
-            "Extremely unwilling to spend money; overly stingy.",
+            "Very unwilling to spend money; overly stingy.",
             "Being parsimonious with praise hurts team morale.",
             meaning2 = "Overly frugal.",
             example1b = "The parsimonious landlord refused to fix a dripping tap.",
@@ -2533,7 +2533,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Rigorous",
-            "Extremely thorough, strict, and accurate.",
+            "Very thorough, strict, and accurate.",
             "Airplanes undergo rigorous safety checks before every takeoff.",
             meaning2 = "Demanding.",
             example1b = "Rigorous training prepared the astronauts for space.",
@@ -2562,7 +2562,7 @@ object WordBankAdvancedExtra {
             "Salient",
             "Most noticeable, important, and standing out clearly.",
             "Highlight the three most salient points of your report.",
-            meaning2 = "Prominent.",
+            meaning2 = "important.",
             example1b = "Honesty was the most salient trait of her leadership.",
             example2a = "Summarize salient facts in thirty seconds.",
             example2b = "The salient feature of the phone is its battery life."
@@ -2596,7 +2596,7 @@ object WordBankAdvancedExtra {
         ),
         WordEntry(
             "Scrupulous",
-            "Extremely honest, fair, and careful to do what is right.",
+            "Very honest, fair, and careful to do what is right.",
             "Scrupulous shopkeepers give exact change every time.",
             meaning2 = "Meticulous.",
             example1b = "Nurses keep scrupulous hygiene in hospital wards.",
@@ -2823,7 +2823,7 @@ object WordBankAdvancedExtra {
             "Transient",
             "Lasting only for a short time; passing through.",
             "Summer thunderstorms are loud yet transient.",
-            meaning2 = "Temporary.",
+            meaning2 = "short-term.",
             example1b = "Hotel guests are transient visitors to the city.",
             example2a = "Hardship is transient—keep moving forward!",
             example2b = "Cherish transient golden sunsets."

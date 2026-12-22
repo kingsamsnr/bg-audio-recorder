@@ -13,7 +13,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Access",
-            "The ability or right to enter a place or use information.",
+            "The right to enter a place or use information.",
             "Students have free access to the university library.",
             meaning2 = "To open or retrieve data on a computer or phone.",
             example1b = "You need a password to access your bank account.",
@@ -33,7 +33,7 @@ object WordBankMidExtra {
             "Acquire",
             "To gain or buy something through effort or payment.",
             "It takes steady practice to acquire a new language.",
-            meaning2 = "To obtain ownership of property or a company.",
+            meaning2 = "To get ownership of property or a company.",
             example1b = "The museum hopes to acquire two rare bronze sculptures.",
             example2a = "Young athletes acquire discipline through daily training.",
             example2b = "Our firm plans to acquire a smaller delivery startup."
@@ -193,7 +193,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Aspect",
-            "One particular part or feature of a situation.",
+            "One specific part or feature of a situation.",
             "Time management is a key aspect of running a business.",
             meaning2 = "The direction a building or window faces.",
             example1b = "The south-facing aspect keeps the kitchen sunny.",
@@ -355,7 +355,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Basic",
-            "Simple, essential, and forming the starting point.",
+            "Simple, needed, and forming the starting point.",
             "Learn basic cooking skills before trying fancy recipes.",
             meaning2 = "Containing only what is necessary without extras.",
             example1b = "Clean water and shelter are basic human needs.",
@@ -402,7 +402,7 @@ object WordBankMidExtra {
             "Bind",
             "To tie or fasten things tightly together.",
             "Bind the loose pages together into a neat booklet.",
-            meaning2 = "To require someone legally or morally to keep a promise.",
+            meaning2 = "To need someone legally or morally to keep a promise.",
             example1b = "A signed contract binds both companies to the terms.",
             example2a = "Shared struggles often bind neighbors closer together.",
             example2b = "Use strong twine to bind the firewood bundle."
@@ -931,7 +931,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Crisis",
-            "A time of intense difficulty, danger, or urgent trouble.",
+            "A time of great difficulty, danger, or urgent need.",
             "Strong communities pull together during a flood crisis.",
             meaning2 = "A turning point in an illness or story.",
             example1b = "Emergency teams trained hard for any medical crisis.",
@@ -940,7 +940,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Critical",
-            "Extremely important or necessary for success.",
+            "Very important or necessary for success.",
             "Clean water is critical for every growing village.",
             meaning2 = "Finding faults/judging closely, or dangerously ill.",
             example1b = "Critical thinking helps you spot fake news quickly.",
@@ -1255,7 +1255,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Domestic",
-            "Relating to the home, family, or your own country.",
+            "About the home, family, or your own country.",
             "Book domestic flights at the smaller local terminal.",
             meaning2 = "Tamed animals living with humans (not wild).",
             example1b = "Cats and dogs are popular domestic pets.",
@@ -1275,7 +1275,7 @@ object WordBankMidExtra {
             "Donate",
             "To give money, food, or blood freely to help others.",
             "Hundreds of citizens came out to donate blood today.",
-            meaning2 = "To contribute items to charity.",
+            meaning2 = "To help items to charity.",
             example1b = "Donate clean clothes you no longer wear to a shelter.",
             example2a = "Every small sum you donate helps buy schoolbooks.",
             example2b = "She decided to donate fifty books to the village library."
@@ -1311,7 +1311,7 @@ object WordBankMidExtra {
             "Dramatic",
             "Sudden, striking, and very noticeable.",
             "There was a dramatic drop in temperature after sunset.",
-            meaning2 = "Relating to theater plays, or overly emotional.",
+            meaning2 =             "About theater plays, or overly emotional.",
             example1b = "She has a wonderful sense of dramatic timing on stage.",
             example2a = "Try not to be overly dramatic over a spilled cup.",
             example2b = "The cliff offered dramatic views of crashing waves."
@@ -1320,7 +1320,7 @@ object WordBankMidExtra {
             "Due",
             "Expected to arrive, happen, or be paid at a certain time.",
             "Rent is due on the first day of every month.",
-            meaning2 = "Caused by something (due to), or deserved.",
+            meaning2 = "Caused by something (because of), or deserved.",
             example1b = "The flight was delayed due to heavy crosswinds.",
             example2a = "Give due credit to your whole team.",
             example2b = "What time is the next train due?"
@@ -1336,7 +1336,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Ease",
-            "Freedom from difficulty, pain, or effort.",
+            "A state without pain, difficulty, or worry.",
             "She solved the crossword puzzle with remarkable ease.",
             meaning2 = "To make pain or worry gentler and lighter.",
             example1b = "Warm tea helped ease her sore throat.",
@@ -1399,7 +1399,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Element",
-            "A basic, essential part of something larger.",
+            "A basic, needed part of something larger.",
             "Surprise is a fun element in any good mystery story.",
             meaning2 = "A pure chemical substance like oxygen or gold; weather.",
             example1b = "Iron and carbon are common chemical elements.",
@@ -1489,7 +1489,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Enormous",
-            "Extremely large in size, amount, or importance.",
+            "Very large in size, amount, or importance.",
             "An enormous crowd gathered for the independence parade.",
             meaning2 = "Huge in positive impact.",
             example1b = "Thank you for your enormous help with moving today!",
@@ -1698,7 +1698,7 @@ object WordBankMidExtra {
             "Expect",
             "To believe something is likely to happen.",
             "Farmers expect good harvests after steady spring rain.",
-            meaning2 = "To require reasonable behavior or await a baby.",
+            meaning2 = "To need reasonable behavior or await a baby.",
             example1b = "Teachers expect students to try their honest best.",
             example2a = "My sister is expecting her second baby in May!",
             example2b = "Expect great things when you prepare well."
@@ -1770,7 +1770,7 @@ object WordBankMidExtra {
             "External",
             "On the outside; coming from outside a system.",
             "Save extra copies of photos on an external hard drive.",
-            meaning2 = "Relating to outside partners or appearance.",
+            meaning2 = "about outside partners or appearance.",
             example1b = "External examiners checked the final university papers.",
             example2a = "Paint protects external wooden doors from rain.",
             example2b = "True peace comes from within, not external noise."
@@ -1795,7 +1795,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Federal",
-            "Relating to a central national government uniting states.",
+            "About a central national government uniting states.",
             "Federal highways connect major cities across the country.",
             meaning2 = "National laws or holidays.",
             example1b = "Banks are closed on federal public holidays.",
@@ -2004,7 +2004,7 @@ object WordBankMidExtra {
             "Imply",
             "To suggest something indirectly without saying it outright.",
             "Her big smile implied that she passed the interview!",
-            meaning2 = "To require or mean as a logical result.",
+            meaning2 = "To need or mean as a logical result.",
             example1b = "Freedom always implies responsibility.",
             example2a = "Did his message imply we should leave earlier?",
             example2b = "Silence doesn't always imply agreement."
@@ -2094,7 +2094,7 @@ object WordBankMidExtra {
             "Instance",
             "One specific example or occasion of something happening.",
             "For instance, walking to work saves money and boosts health.",
-            meaning2 = "A particular case or event.",
+            meaning2 = "A specific case or event.",
             example1b = "In this instance, apologizing first solved everything.",
             example2a = "That was the first instance of snow in thirty years.",
             example2b = "Name one instance where patience paid off."
@@ -2182,7 +2182,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Legal",
-            "Allowed by law; relating to courts and lawyers.",
+            "Allowed by law; about courts and lawyers.",
             "Always seek legal advice before signing major deeds.",
             meaning2 = "Official and valid.",
             example1b = "Keep your driver's license legal and up to date.",
@@ -2202,7 +2202,7 @@ object WordBankMidExtra {
             "Limit",
             "The farthest point, edge, or maximum allowed amount.",
             "Obey the posted speed limit on school roads.",
-            meaning2 = "To restrict or keep within a boundary.",
+            meaning2 = "To limit or keep within a boundary.",
             example1b = "Limit sugary sodas to special weekend treats.",
             example2a = "With dedication, the sky is the limit!",
             example2b = "Check your luggage weight limit before packing."
@@ -2229,7 +2229,7 @@ object WordBankMidExtra {
             "Locate",
             "To find the exact place where someone or something is.",
             "Use the search bar to locate any audio track fast.",
-            meaning2 = "To place or build in a particular spot.",
+            meaning2 = "To place or build in a specific spot.",
             example1b = "The clinic is conveniently located near the bus stop.",
             example2a = "Search dogs helped locate the lost hiker.",
             example2b = "Can you locate Lagos on the world map?"
@@ -2317,7 +2317,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Mental",
-            "Relating to the mind, thoughts, and emotions.",
+            "About the mind, thoughts, and emotions.",
             "Rest and good friends protect your mental health.",
             meaning2 = "Done silently in your head without paper.",
             example1b = "Practice quick mental math while grocery shopping.",
@@ -2380,7 +2380,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Native",
-            "Born in a particular place, or belonging there naturally.",
+            "Born in a specific place, or belonging there naturally.",
             "Baobab trees are native to parts of Africa and Australia.",
             meaning2 = "Your first language learned from childhood.",
             example1b = "Yoruba is her native tongue, and she speaks English too.",
@@ -2454,7 +2454,7 @@ object WordBankMidExtra {
             "Occur",
             "To happen or take place.",
             "Most traffic delays occur between seven and nine AM.",
-            meaning2 = "To suddenly come into your mind (occur to someone).",
+            meaning2 = "To suddenly come into your mind (happen to someone).",
             example1b = "It just occurred to me that I forgot to lock the back door!",
             example2a = "Solar eclipses occur when the moon blocks sunlight.",
             example2b = "If any error occurs, restart the player."
@@ -2533,7 +2533,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Overcome",
-            "To succeed in defeating a difficulty or fear.",
+            "To succeed in defeating a problem or fear.",
             "Practice helped him overcome his fear of public speaking.",
             meaning2 = "To be deeply affected by an emotion.",
             example1b = "She was overcome with gratitude at the surprise party.",
@@ -2587,7 +2587,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Perspective",
-            "A particular way of viewing or thinking about something.",
+            "A way of seeing or thinking about something.",
             "Traveling gives you a fresh perspective on daily life.",
             meaning2 = "Drawing depth so distant objects look smaller.",
             example1b = "Art students practiced drawing street perspective.",
@@ -2605,7 +2605,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Physical",
-            "Relating to the body rather than the mind.",
+            "About the body rather than the mind.",
             "Daily physical exercise keeps your heart strong.",
             meaning2 = "Real things you can touch, or a medical exam.",
             example1b = "Athletes must pass a physical exam before competing.",
@@ -2634,7 +2634,7 @@ object WordBankMidExtra {
             "Potential",
             "Having the hidden ability to develop and succeed later.",
             "Every child carries huge untapped potential.",
-            meaning2 = "Possible in the future (potential customer/risk).",
+            meaning2 = "Possible in the future (possible customer/risk).",
             example1b = "Inspect the roof early to spot potential leaks.",
             example2a = "With coaching, this young runner has Olympic potential.",
             example2b = "Unlock your full potential through daily reading."
@@ -2731,7 +2731,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Professional",
-            "Relating to a trained job, or behaving politely and skillfully.",
+            "A person with special training for a job; or doing a job in a skilled, polite way.",
             "Always keep a calm, professional tone with clients.",
             meaning2 = "Someone paid as an expert in a sport or field.",
             example1b = "Hire a licensed professional to check house wiring.",
@@ -3127,7 +3127,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Represent",
-            "To stand for or speak on behalf of a group.",
+            "To stand for or speak for a group.",
             "Our captain will represent the school at the finals.",
             meaning2 = "To be a symbol of an idea.",
             example1b = "A white dove often represents peace.",
@@ -3192,7 +3192,7 @@ object WordBankMidExtra {
             "Respect",
             "Polite care and admiration for someone's dignity or skill.",
             "Treat elders and younger kids alike with genuine respect.",
-            meaning2 = "A particular detail (in this respect).",
+            meaning2 = "A specific detail (in this respect).",
             example1b = "In many respects, life is simpler without clutter.",
             example2a = "Earn respect by keeping your promises.",
             example2b = "Respect nature by packing out your trash."
@@ -3361,7 +3361,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Sequence",
-            "A particular order in which events or numbers follow one another.",
+            "A specific order in which events or numbers follow one another.",
             "Follow the recipe steps in the exact sequence.",
             meaning2 = "A connected series of scenes in a film.",
             example1b = "The opening chase sequence kept everyone breathless!",
@@ -3444,7 +3444,7 @@ object WordBankMidExtra {
             "Specific",
             "Exact, clear, and clearly defined—not vague.",
             "Give specific directions so nobody gets lost.",
-            meaning2 = "Belonging to one particular thing.",
+            meaning2 = "Belonging to one specific thing.",
             example1b = "This key fits one specific padlock in the shed.",
             example2a = "Set specific daily goals like 'read 15 pages'.",
             example2b = "Is there a specific song you want to hear?"
@@ -3694,7 +3694,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Version",
-            "One particular form of a story, song, or software.",
+            "One specific form of a story, song, or software.",
             "Have you heard the acoustic version of that classic song?",
             meaning2 = "One person's side of how an event happened.",
             example1b = "Both drivers gave slightly different versions of the crash.",
@@ -3712,7 +3712,7 @@ object WordBankMidExtra {
         ),
         WordEntry(
             "Vision",
-            "The ability to see with your eyes.",
+            "Being able to see with your eyes.",
             "Carrots and leafy greens help protect your vision.",
             meaning2 = "A clear, inspiring picture of what you want to build in the future.",
             example1b = "Great leaders share a clear, hopeful vision with their team.",

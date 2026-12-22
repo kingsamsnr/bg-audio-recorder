@@ -43,6 +43,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var totalPages = 0
     private var currentBitmap: Bitmap? = null
     private var isTextFitMode = false
+    private var isScannedPdf = false
     private var extractedPdfText: String? = null
     private var isRestoringPosition = false
     private var shouldRestoreTextFit = false
@@ -161,8 +162,6 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             binding.btnPdfZoom.text = "Zoom: ${scale}x"
             if (isTextFitMode) {
                 updateTextFitFontSize()
-            } else if (scale >= 1.5f && totalPages > 0) {
-                toggleTextFitMode()
             } else if (totalPages > 0) {
                 renderPage(currentPageIndex)
             }
@@ -329,6 +328,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             readerPreferences.edit().clear().apply()
         }
         isTextFitMode = false
+        isScannedPdf = false
         extractedPdfText = null
         isRestoringPosition = restoreReadingPosition
         shouldRestoreTextFit = restoreReadingPosition &&
@@ -416,7 +416,12 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             binding.ivPdfPage.setImageBitmap(bmp)
             binding.pdfScrollView.scrollTo(0, 0)
             binding.pdfHorizontalScrollView.scrollTo(0, 0)
-            binding.tvPdfStatus.text = "Page ${index + 1} of $totalPages"
+            binding.tvPdfStatus.text = if (isScannedPdf) {
+                val fitStatus = if (zoomIdx == 0) " • Fit to width" else ""
+                "Scanned PDF • Page ${index + 1} of $totalPages$fitStatus"
+            } else {
+                "Page ${index + 1} of $totalPages"
+            }
         }
     }
 
@@ -429,6 +434,10 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             binding.tvPdfTextPage.visibility = android.view.View.GONE
             binding.pdfHorizontalScrollView.isEnabled = true
             renderPage(currentPageIndex)
+            return
+        }
+        if (isScannedPdf) {
+            fitScannedPageToWidth()
             return
         }
 
@@ -465,9 +474,8 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 extractedPdfText = extracted
                 if (extractedPdfText.isNullOrBlank()) {
                     extractedPdfText = null
-                    throw IllegalStateException(
-                        "This PDF has no selectable text. Scanned pages cannot be reflowed; use page zoom instead."
-                    )
+                    fitScannedPageToWidth()
+                    return@launch
                 }
                 showTextFitMode()
             } catch (error: IOException) {
@@ -482,12 +490,25 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Toast.makeText(this@PdfReaderActivity, error.message, Toast.LENGTH_LONG).show()
             } finally {
                 binding.btnPdfTextFit.isEnabled = true
-                if (!isTextFitMode) binding.btnPdfTextFit.text = "Text Fit"
+                if (!isTextFitMode && !isScannedPdf) binding.btnPdfTextFit.text = "Text Fit"
                 if (isRestoringPosition && !isTextFitMode) {
                     restoreScrollPositionAfterLayout()
                 }
             }
         }
+    }
+
+    private fun fitScannedPageToWidth() {
+        isScannedPdf = true
+        shouldRestoreTextFit = false
+        zoomIdx = 0
+        binding.btnPdfZoom.text = "Zoom: ${zoomLevels[zoomIdx]}x"
+        binding.btnPdfTextFit.text = "Fit Width"
+        binding.pdfPageNavigation.visibility = android.view.View.VISIBLE
+        binding.pdfHorizontalScrollView.isEnabled = true
+        binding.ivPdfPage.visibility = android.view.View.VISIBLE
+        binding.tvPdfTextPage.visibility = android.view.View.GONE
+        renderPage(currentPageIndex)
     }
 
     private fun showTextFitMode() {
@@ -563,6 +584,7 @@ class PdfReaderActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         currentBitmap = null
         totalPages = 0
         currentPageIndex = 0
+        isScannedPdf = false
     }
 
     override fun onDestroy() {

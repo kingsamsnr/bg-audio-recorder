@@ -90,7 +90,7 @@ object WordBankBeginner {
         WordEntry("Cause", "The reason something happens.", "Heavy rain was the cause of the flood."),
         WordEntry("Center", "The middle point.", "Place the vase in the center of the table."),
         WordEntry("Certain", "Sure; without doubt.", "Are you certain the door is locked?"),
-        WordEntry("Chance", "A possibility or opportunity.", "Give everyone a fair chance."),
+        WordEntry("Chance", "A possibility that something will happen.", "Give everyone a fair chance."),
         WordEntry("Change", "To make or become different.", "Seasons change four times a year."),
         WordEntry("Charge", "To fill a battery; to ask a price.", "Charge your phone before leaving."),
         WordEntry("Chase", "To run after someone or something.", "The dog loves to chase a ball."),

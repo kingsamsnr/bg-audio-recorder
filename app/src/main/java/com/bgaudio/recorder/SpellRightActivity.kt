@@ -43,7 +43,10 @@ class SpellRightActivity : AppCompatActivity() {
             renderWord()
         }
         binding.btnSpellPickWord.setOnClickListener {
-            val names = SpellRightBank.words.map { "${it.word} — ${it.sound.substringAfter(": ")}" }.toTypedArray()
+            val names = SpellRightBank.words.map { item ->
+                val detail = item.category.ifBlank { item.sound.substringAfter(": ") }
+                if (detail.isBlank()) item.word else "${item.word} — $detail"
+            }.toTypedArray()
             AlertDialog.Builder(this)
                 .setTitle("Select Tricky Word (${names.size})")
                 .setItems(names) { _, which ->
@@ -65,8 +68,23 @@ class SpellRightActivity : AppCompatActivity() {
         val item = SpellRightBank.words[idx % SpellRightBank.words.size]
         binding.tvSpellCount.text = "Word ${idx + 1} of ${SpellRightBank.words.size}"
         binding.tvSpellWord.text = item.word
+        binding.tvSpellCategory.apply {
+            text = item.category
+            visibility = if (item.category.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+        }
         binding.tvSpellSound.text = item.sound
+        binding.tvSpellSound.visibility =
+            if (item.sound.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+        binding.tvSpellTip.apply {
+            text = item.learningTip
+            visibility =
+                if (item.learningTip.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+        }
         binding.tvSpellMeaning.text = item.meaning
-        binding.tvSpellExample.text = "Example: ${item.example}"
+        binding.tvSpellMeaning.visibility =
+            if (item.meaning.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+        binding.tvSpellExample.text = if (item.example.isBlank()) "" else "Example: ${item.example}"
+        binding.tvSpellExample.visibility =
+            if (item.example.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
     }
 }

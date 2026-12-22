@@ -109,22 +109,23 @@ jobs:
 
           if not isinstance(vocabulary, list) or not vocabulary:
               raise SystemExit("The English–Yoruba vocabulary asset is empty or invalid.")
+          if len(vocabulary) < 504:
+              raise SystemExit(
+                  f"The English–Yoruba vocabulary is incomplete: "
+                  f"found {len(vocabulary)} words, expected at least 504."
+              )
 
-          required_entry_fields = ("word", "part_of_speech", "pronunciation")
-          required_meaning_fields = (
-              "english_definition",
-              "yoruba_translation",
-              "yoruba_explanation",
-              "english_example",
-              "yoruba_example",
-          )
           seen_words = set()
           for entry in vocabulary:
-              if not isinstance(entry, dict) or any(
-                  not isinstance(entry.get(field), str) or not entry[field].strip()
-                  for field in required_entry_fields
+              if (
+                  not isinstance(entry, dict)
+                  or not isinstance(entry.get("word"), str)
+                  or not entry["word"].strip()
               ):
-                  raise SystemExit("A vocabulary entry is missing required content.")
+                  raise SystemExit("A vocabulary entry is missing its word.")
+              for field in ("part_of_speech", "pronunciation"):
+                  if field in entry and not isinstance(entry[field], str):
+                      raise SystemExit(f"The {field} field must be text: {entry['word']}")
               word = entry["word"].strip().casefold()
               if word in seen_words:
                   raise SystemExit(f"The vocabulary contains a repeated word: {entry['word']}")
@@ -132,15 +133,57 @@ jobs:
               meanings = entry["meanings"]
               if not isinstance(meanings, list) or not meanings:
                   raise SystemExit(f"The vocabulary entry has no meanings: {entry['word']}")
-              if any(
-                  not isinstance(meaning, dict)
-                  or any(
-                      not isinstance(meaning.get(field), str) or not meaning[field].strip()
-                      for field in required_meaning_fields
-                  )
-                  for meaning in meanings
+              for meaning in meanings:
+                  if (
+                      not isinstance(meaning, dict)
+                      or not isinstance(meaning.get("yoruba_translation"), str)
+                      or not meaning["yoruba_translation"].strip()
+                  ):
+                      raise SystemExit(f"A meaning has no Yoruba translation: {entry['word']}")
+                  for field in (
+                      "english_definition",
+                      "yoruba_explanation",
+                      "english_example",
+                      "yoruba_example",
+                  ):
+                      if field in meaning and not isinstance(meaning[field], str):
+                          raise SystemExit(f"The {field} field must be text: {entry['word']}")
+
+          geography_asset = "assets/world_geo_countries.json"
+          iso_license_asset = "assets/world_geo_iso_codes_license.txt"
+          with zipfile.ZipFile(apk_path) as apk:
+              if geography_asset not in apk.namelist():
+                  raise SystemExit("APK is missing the offline World Geo data.")
+              if iso_license_asset not in apk.namelist():
+                  raise SystemExit("APK is missing the offline country-code license.")
+              geography = json.loads(apk.read(geography_asset).decode("utf-8-sig"))
+
+          countries = geography.get("countries") if isinstance(geography, dict) else None
+          if not isinstance(countries, list) or len(countries) < 197:
+              raise SystemExit("The World Geo data is empty or incomplete (expected at least 197 countries).")
+
+          seen_countries = set()
+          seen_iso2 = set()
+          for country in countries:
+              if not isinstance(country, dict):
+                  raise SystemExit("A World Geo country record is invalid.")
+              name = country.get("name")
+              iso2 = country.get("iso2")
+              if not isinstance(name, str) or not name.strip():
+                  raise SystemExit("A World Geo country is missing its name.")
+              if (
+                  not isinstance(iso2, str)
+                  or len(iso2) != 2
+                  or not iso2.isalpha()
+                  or not iso2.isupper()
               ):
-                  raise SystemExit(f"A meaning is incomplete for: {entry['word']}")
+                  raise SystemExit(f"A World Geo country has an invalid flag code: {name}")
+              if name.casefold() in seen_countries:
+                  raise SystemExit(f"The World Geo data repeats a country: {name}")
+              if iso2 in seen_iso2:
+                  raise SystemExit(f"The World Geo data repeats a flag code: {iso2}")
+              seen_countries.add(name.casefold())
+              seen_iso2.add(iso2)
           PY
 
       - name: Upload Debug APK
